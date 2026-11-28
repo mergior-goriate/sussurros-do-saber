@@ -1,0 +1,16 @@
+{% extends 'admin/premium_base.html' %}{% block premium_heading %}Certificados de conclusão{% endblock %}
+{% block premium_admin_content %}
+<p>Os certificados são emitidos pelos critérios de aprendizagem. A invalidação não apaga o histórico e será registada na auditoria.</p>
+<form method="get" class="premium-admin-form"><label>Pesquisar por participante, curso ou referência<input type="search" name="q" maxlength="120" value="{{ search }}"></label><button class="admin-primary">Pesquisar</button></form>
+{% for certificate in rows.items %}
+<section class="premium-admin-panel"><h2>{{ certificate.snapshot.title }}</h2>
+<p>{{ certificate.snapshot.name }} · {{ premium_local(certificate.issued_at) }}</p>
+<p>Referência: <code>{{ certificate.id }}</code></p>
+<p>{{ 'Invalidado' if certificate.snapshot.get('revoked_at') else 'Válido' }} · <a href="{{ url_for('premium.verify_certificate',token=certificate.id) }}">Verificação pública</a></p>
+{% if certificate.snapshot.get('revoked_at') %}<p>{{ certificate.snapshot.get('revocation_reason','') }}</p>
+{% else %}<form method="post" action="{{ url_for('premium_admin.revoke_certificate',token=certificate.id) }}" class="premium-admin-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Fundamentação da invalidação<textarea name="reason" minlength="10" maxlength="1000" rows="2" required></textarea></label>
+<button>Invalidar certificado</button></form>{% endif %}
+</section>{% else %}<p>Não foram encontrados certificados.</p>{% endfor %}
+<nav class="premium-admin-nav" aria-label="Páginas de certificados">{% if rows.has_prev %}<a href="{{ url_for('premium_admin.certificates',page=rows.prev_num,q=search) }}">Anterior</a>{% endif %}{% if rows.has_next %}<a href="{{ url_for('premium_admin.certificates',page=rows.next_num,q=search) }}">Seguinte</a>{% endif %}</nav>
+{% endblock %}
