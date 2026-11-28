@@ -46,8 +46,7 @@ def subscription_label(subscription):
     if subscription.status != 'active':
         return STATES[subscription.status]
     if subscription.ends_at <= utcnow():
-        from premium_members import in_grace
-        return 'Em tolerância' if in_grace(subscription) else 'Expirada'
+        return 'Expirada'
     return 'Activa' if subscription.starts_at <= utcnow() else 'Por iniciar'
 
 
@@ -110,10 +109,70 @@ def library():
     if not page.isascii() or not page.isdigit() or len(page) > 6 or int(page) < 1:
         abort(400)
     featured=db.exists(db.select(PremiumResource.content_id).where(PremiumResource.content_id==PremiumContent.id,PremiumResource.featured.is_(True)))
-    results = query.order_by(featured.desc(),PremiumContent.id.desc()).paginate(page=int(page), per_page=12, error_out=False)
+    sort = request.args.get('ordem', 'featured')
+    orders = {
+        'featured': (featured.desc(), PremiumContent.id.desc()),
+        'newest': (PremiumContent.id.desc(),),
+        'oldest': (PremiumContent.id.asc(),),
+        'title': (PremiumContent.title.asc(), PremiumContent.id.asc()),
+    }
+    if sort not in orders:
+        abort(400)
+    results = query.order_by(*orders[sort]).paginate(page=int(page), per_page=12, error_out=False)
     return render_template('premium/library.html', results=results, kinds=KINDS, kind=kind,
                            has_access=entitled(sub), search=search, category=category, categories=categories,
-                           resource_type=resource_type,file_format=file_format,formats=FORMATS)
+                           resource_type=resource_type,file_format=file_format,formats=FORMATS,sort=sort)
+
+
+def public_catalogue_query():
+    """Select only columns approved for anonymous catalogue presentation."""
+    from premium_resources import visible_clause
+    return PremiumContent.query.options(load_only(
+        PremiumContent.id, PremiumContent.title, PremiumContent.summary,
+        PremiumContent.kind, PremiumContent.category, PremiumContent.open_access_required
+    )).filter(PremiumContent.published.is_(True), visible_clause())
+
+
+@premium_bp.get('/catalogo/<int:ident>')
+def catalogue_detail(ident):
+    from premium_models import PremiumLesson, PremiumFile
+    from premium_resources import TYPES, detail
+    from premium_members import can_access
+    item = public_catalogue_query().filter_by(id=ident).first_or_404()
+    resource = detail(item)
+    # No private lesson body, assessment, file IDs, external media or resource body
+    # is passed to the public template. Demonstration is explicitly public copy.
+    fields = ('subtitle', 'author', 'instructor', 'science_area', 'language',
+              'objectives', 'requirements', 'difficulty', 'duration_hours', 'public_demo')
+    metadata = {key: resource.metadata_fields.get(key) for key in fields}
+    programme = db.session.query(PremiumLesson.module, PremiumLesson.title).filter_by(
+        content_id=ident, published=True).order_by(PremiumLesson.position, PremiumLesson.id).all()
+    has_cover = db.session.query(PremiumFile.id).filter_by(
+        content_id=ident, role='cover', mime='image/jpeg').first() is not None
+    related = public_catalogue_query().filter(
+        PremiumContent.id != ident, PremiumContent.category == item.category
+    ).order_by(PremiumContent.id.desc()).limit(3).all() if item.category else []
+    return render_template('premium/catalogue_detail.html',
+        entry=dict(id=item.id, title=item.title, summary=item.summary, category=item.category,
+                   kind=TYPES.get(resource.resource_type, KINDS[item.kind]),
+                   open_access=item.open_access_required),
+        metadata=metadata, programme=programme, has_cover=has_cover,
+        related=[dict(id=row.id, title=row.title) for row in related],
+        can_open=can_access(subscription_for(researcher()), item, resource))
+
+
+@premium_bp.get('/catalogo/<int:ident>/figuras/capa.jpg')
+def catalogue_cover(ident):
+    from io import BytesIO
+    from flask import send_file
+    from premium_models import PremiumFile
+    public_catalogue_query().filter_by(id=ident).first_or_404()
+    # Covers are editorially designated public JPEGs. Attachments, videos and
+    # documents remain accessible exclusively through the existing protected routes.
+    row = PremiumFile.query.filter_by(content_id=ident, role='cover', mime='image/jpeg').first_or_404()
+    response = send_file(BytesIO(row.payload), mimetype='image/jpeg', max_age=0)
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 @premium_bp.get('/conteudos/<int:ident>')
