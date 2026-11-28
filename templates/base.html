@@ -135,10 +135,7 @@ window.dataLayer.push({event:'default_consent'});
 <nav id="mainNav" aria-label="Navegação principal" class="hidden md:flex border-t border-black/10 dark:border-white/10 items-center gap-5 h-12 text-sm font-semibold">
 <a href="/artigos">Últimos</a>
 <a href="{{ url_for('news.index') }}" {% if request.endpoint in ('news.index', 'news.detail') %}aria-current="page"{% endif %}>{{ ui('Notícias') }}</a>
-<a href="{{ url_for('videos.index') }}" {% if request.endpoint in ('videos.index', 'videos.detail') %}aria-current="page"{% endif %}>{{ ui('Vídeos de Ciência') }}</a>
 <a href="{{ url_for('articles', categoria='Biologia') }}">Biologia</a>
-<a href="{{ url_for('articles', categoria='Saúde') }}">Saúde</a>
-<a href="{{ url_for('articles', categoria='Ambiente') }}">Ambiente</a>
 <a href="/revistas">Revistas</a>
 <a href="{{ url_for('articles', categoria='Biografia Científica') }}">{{ ui('Biografia Científica') }}</a>
 <a href="{{ url_for('premium.index') }}" class="nav-secondary-start">Premium</a>
@@ -193,6 +190,7 @@ window.dataLayer.push({event:'default_consent'});
 <nav class="footer-column" aria-labelledby="footer-explore">
 <h2 id="footer-explore">Explorar</h2>
 <a href="/artigos">Artigos</a><a href="/revistas">Revistas</a>
+<a href="{{ url_for('videos.index') }}">{{ ui('Vídeos de Ciência') }}</a>
 <a href="/recursos">Recursos</a><a href="/autores">Autores</a>
 <a href="/conta/biblioteca">Os meus favoritos</a><a href="/feed.xml">Feed RSS</a>
 </nav>

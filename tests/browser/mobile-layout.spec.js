@@ -45,3 +45,20 @@ test('signed-in header fits at 320px with and without an account photo',async({p
   }
  }
 });
+
+test('simplified navigation is consistent in English and Portuguese on mobile and desktop',async({page})=>{
+ for(const [path,language,labels] of [
+   ['/','pt-MZ',['Últimos','Notícias','Biologia','Revistas','Biografia Científica','Premium','Os meus favoritos','Sobre Nós']],
+   ['/en/','en',['Latest','News','Biology','Journals','Scientific Biography','Premium','My bookmarks','About us']]
+ ]){
+   for(const width of [390,1440]){
+     await page.setViewportSize({width,height:900});
+     await page.goto(path);
+     await expect(page.locator('html')).toHaveAttribute('lang',language);
+     if(width===390)await page.locator('#menuToggle').click();
+     await expect(page.locator('#mainNav')).toBeVisible();
+     await expect(page.locator('#mainNav a')).toHaveText(labels);
+     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+   }
+ }
+});
