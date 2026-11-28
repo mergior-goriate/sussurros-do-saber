@@ -294,6 +294,20 @@ class PlatformTests(unittest.TestCase):
         ]:
             self.assertIn(address.replace("&", "&amp;").encode(), response.data)
 
+    def test_footer_threads_profile_is_accessible_in_both_languages(self):
+        from bs4 import BeautifulSoup
+        for path, label in [('/', 'Siga-nos no Threads'), ('/en/', 'Follow us on Threads')]:
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200)
+            page = BeautifulSoup(response.text, 'html.parser')
+            link = page.select_one('.footer-social a[href="https://www.threads.com/@sussurros_do_saber"]')
+            self.assertIsNotNone(link)
+            self.assertEqual(link['aria-label'], label)
+            self.assertEqual(link['title'], 'Threads')
+            self.assertEqual(link['target'], '_blank')
+            self.assertTrue({'me','noopener','noreferrer'}.issubset(link['rel']))
+            self.assertIsNotNone(link.select_one('.fa-threads[aria-hidden="true"]'))
+
     def test_about_page_does_not_duplicate_founder_profile(self):
         response = self.client.get("/sobre")
         self.assertEqual(response.status_code, 200)

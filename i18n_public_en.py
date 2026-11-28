@@ -1157,6 +1157,8 @@ EN_PUBLIC = {
     'Siga-nos no Instagram': 'Follow us on Instagram',
     'Siga-nos no LinkedIn': 'Follow us on LinkedIn',
     'Siga-nos no Reddit': 'Follow us on Reddit',
+    'Siga-nos no Threads': 'Follow us on Threads',
+    'Threads': 'Threads',
     'Siga-nos no X': 'Follow us on X',
     'Siga-nos no YouTube': 'Follow us on YouTube',
     'Sobre — Sussurros do Saber': 'About — Sussurros do Saber',
