@@ -410,6 +410,7 @@ EN_PUBLIC = {
     'Contactar a equipa editorial': 'Contact the editorial team',
     'Contacte a equipa do Sussurros do Saber para dúvidas, correções e propostas científicas.': 'Contact the Sussurros do Saber team with questions, corrections and scientific proposals.',
     'Contacte-nos pelo WhatsApp': 'Contact us on WhatsApp',
+    'Siga-nos no WhatsApp': 'Follow us on WhatsApp',
     'Contacto profissional': 'Professional contact',
     'Contacto — Sussurros do Saber': 'Contact — Sussurros do Saber',
     'Conteúdo Premium guardado.': 'Premium content saved.',

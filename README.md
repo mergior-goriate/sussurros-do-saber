@@ -738,7 +738,8 @@ Segredos pertencem às variáveis protegidas do serviço/Worker. Os valores abai
 | `ASSISTANT_WORKER_URL` | Endpoint do Worker; há URL padrão no código |
 | `ASSISTANT_SHARED_KEY` | Mesmo segredo privado na aplicação e no Worker |
 | `SOCIAL_FACEBOOK_URL`, `SOCIAL_INSTAGRAM_URL`, `SOCIAL_YOUTUBE_URL` | Ligações institucionais; existem padrões no código |
-| `SOCIAL_LINKEDIN_URL`, `SOCIAL_X_URL`, `SOCIAL_WHATSAPP_URL` | Ligações institucionais restantes |
+| `SOCIAL_LINKEDIN_URL`, `SOCIAL_X_URL` | Ligações institucionais restantes |
+| `SOCIAL_WHATSAPP_CHANNEL_URL` | Canal institucional do WhatsApp no rodapé; substitui a antiga ligação de contacto directo |
 
 ### SMTP
 
