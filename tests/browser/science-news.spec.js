@@ -62,6 +62,10 @@ test('SS News masthead, editorial composition and topic tabs respond to screen w
     await page.goto('/noticias');
     const logo = page.locator('.sn-brand-link img');
     await expect(logo).toBeVisible();
+    const logoBox = await logo.boundingBox();
+    expect(logoBox.width).toBeLessThanOrEqual(width > 700 ? 250 : 220);
+    expect(logoBox.height).toBeLessThanOrEqual(width > 700 ? 84 : 74);
+    expect(Math.abs(logoBox.width / logoBox.height - 3)).toBeLessThan(.05);
     await expect.poll(() => logo.evaluate(image => image.complete && image.naturalWidth > 0)).toBeTruthy();
     await expect(page.locator('.sn-brand-copy p')).toHaveText('Notícias de ciência e investigação');
     await expect(page.locator('.sn-read-link')).toBeVisible();
