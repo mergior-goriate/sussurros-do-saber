@@ -240,6 +240,7 @@ class CommercialMigrationTests(unittest.TestCase):
             connection.exec_driver_sql("INSERT INTO premium_plan VALUES (1,'Contrato anterior','monthly',12345,'MZN','Original','[\"Benefício anterior\"]',1,7)")
             connection.exec_driver_sql("INSERT INTO premium_progress VALUES (1,1,'2026-10-01 10:00:00')")
             upgrade_commercial_schema(connection);upgrade_commercial_schema(connection)
+            self.assertEqual(connection.scalar(text('SELECT trial_days FROM premium_plan WHERE id=1')),0)
             self.assertEqual(connection.execute(text('SELECT name,price_minor,version,tier FROM premium_plan WHERE id=1')).one(),('Contrato anterior',12345,7,'legacy'))
             self.assertEqual(connection.scalar(text("SELECT count(*) FROM premium_plan WHERE tier IN ('pro','max') AND active=0 AND price_minor=0")),4)
             self.assertEqual(connection.scalar(text('SELECT count(*) FROM premium_access_history')),1)
