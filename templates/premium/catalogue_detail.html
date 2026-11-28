@@ -1,0 +1,29 @@
+{% extends 'premium/base.html' %}
+{% block title %}{{ entry.title }} — Sussurros Premium{% endblock %}
+{% block meta_description %}{{ entry.summary }}{% endblock %}
+{% block premium_content %}
+<nav class="premium-nav" aria-label="Biblioteca"><a href="{{ url_for('premium.library') }}">← Biblioteca exclusiva</a></nav>
+<article class="premium-card">
+  <p class="premium-eyebrow">{{ ui(entry.kind) }}{% if entry.category %} · {{ ui(entry.category) }}{% endif %}</p>
+  <h1>{{ ui(entry.title) }}</h1>
+  {% if metadata.subtitle %}<p>{{ metadata.subtitle }}</p>{% endif %}
+  {% if has_cover %}<img class="premium-catalogue-cover" src="{{ url_for('premium.catalogue_cover', ident=entry.id) }}" alt="" width="640" loading="lazy">{% endif %}
+  <p>{{ ui(entry.summary) }}</p>
+  <dl>
+    {% for key,label in [('author','Autoria'),('instructor','Formador'),('language','Idioma'),('science_area','Área científica'),('difficulty','Nível de dificuldade'),('duration_hours','Carga horária')] %}
+    {% if metadata[key] %}<dt>{{ ui(label) }}</dt><dd>{{ ui(metadata[key]) if key != 'duration_hours' else metadata[key] ~ ' h' }}</dd>{% endif %}
+    {% endfor %}
+  </dl>
+  {% if can_open %}<a class="premium-button" href="{{ url_for('premium.content', ident=entry.id) }}">Abrir conteúdo</a>
+  {% else %}<a class="premium-button" href="{{ url_for('premium.index') }}">Consultar planos Premium</a><p>As aulas e os materiais exclusivos exigem uma subscrição válida.</p>{% endif %}
+</article>
+{% if metadata.objectives or metadata.requirements %}<section class="premium-card">
+  {% if metadata.objectives %}<h2>Objectivos de aprendizagem</h2><p class="premium-catalogue-copy">{{ metadata.objectives }}</p>{% endif %}
+  {% if metadata.requirements %}<h2>Requisitos de participação</h2><p class="premium-catalogue-copy">{{ metadata.requirements }}</p>{% endif %}
+</section>{% endif %}
+{% if programme %}<section class="premium-card"><h2>Programa</h2><ol>
+  {% for module,title in programme %}<li>{% if module %}<strong>{{ module }}</strong> · {% endif %}{{ title }}</li>{% endfor %}
+</ol></section>{% endif %}
+{% if metadata.public_demo %}<section class="premium-card"><h2>Demonstração gratuita</h2><p class="premium-catalogue-copy">{{ metadata.public_demo }}</p></section>{% endif %}
+{% if related %}<section class="premium-card"><h2>Recursos relacionados</h2><ul>{% for row in related %}<li><a href="{{ url_for('premium.catalogue_detail', ident=row.id) }}">{{ ui(row.title) }}</a></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}
