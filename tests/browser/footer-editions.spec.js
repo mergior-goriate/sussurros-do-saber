@@ -1,6 +1,6 @@
 const {test,expect} = require('@playwright/test');
 
-test('publication strip replaces the gap, keeps all three logos clickable, and adapts to mobile', async ({page}) => {
+test('publication strip is separated from the newsletter, keeps all three logos clickable, and adapts to mobile', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   for (const width of [1440,768,390,320]) {
     await page.setViewportSize({width,height:900});
@@ -25,11 +25,20 @@ test('publication strip replaces the gap, keeps all three logos clickable, and a
     const bottom=await page.locator('.newsletter-signup').boundingBox();
     const band=await strip.boundingBox();
     expect(band.height).toBeLessThanOrEqual(58);
-    expect(Math.abs(band.y-(bottom.y+bottom.height))).toBeLessThanOrEqual(1);
+    const gap=band.y-(bottom.y+bottom.height);
+    expect(gap).toBeGreaterThanOrEqual(23);
+    expect(gap).toBeLessThanOrEqual(49);
     await expect(page.locator('.footer-layout')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     await page.evaluate(()=>document.documentElement.classList.add('dark'));
     await expect(strip).toHaveCSS('background-color','rgb(32, 44, 53)');
+  }
+  for (const path of ['/noticias','/en/news']) {
+    await page.goto(path);
+    const newsletter=await page.locator('.news-page-newsletter').boundingBox();
+    const band=await page.locator('.footer-editions').boundingBox();
+    expect(band.y-(newsletter.y+newsletter.height)).toBeGreaterThanOrEqual(23);
+    expect(band.y-(newsletter.y+newsletter.height)).toBeLessThanOrEqual(49);
   }
   await page.goto('/en/');
   const strip=page.locator('.footer-editions');
