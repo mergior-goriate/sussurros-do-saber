@@ -289,10 +289,23 @@ class PlatformTests(unittest.TestCase):
             "https://x.com/sussurrodosaber",
             "https://www.instagram.com/sussurros_do_saber/",
             "https://www.youtube.com/channel/UCMxbh7jSRUxxX48JSWszc8g",
-            "https://wa.me/258852130099",
+            "https://whatsapp.com/channel/0029Vb8qme62P59tPeoz5H2v",
             "https://web.facebook.com/profile.php?id=61584597102517",
         ]:
             self.assertIn(address.replace("&", "&amp;").encode(), response.data)
+
+    def test_footer_whatsapp_links_to_channel_in_both_languages(self):
+        from bs4 import BeautifulSoup
+        with patch.dict(os.environ, {'SOCIAL_WHATSAPP_URL': 'https://wa.me/258852130099'}):
+            for path, label in [('/', 'Siga-nos no WhatsApp'), ('/en/', 'Follow us on WhatsApp')]:
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                page = BeautifulSoup(response.text, 'html.parser')
+                link = page.select_one('.footer-social a[title="WhatsApp"]')
+                self.assertEqual(link['href'], 'https://whatsapp.com/channel/0029Vb8qme62P59tPeoz5H2v')
+                self.assertEqual(link['aria-label'], label)
+                self.assertEqual(link['target'], '_blank')
+                self.assertIn('noopener', link['rel'])
 
     def test_footer_threads_profile_is_accessible_in_both_languages(self):
         from bs4 import BeautifulSoup

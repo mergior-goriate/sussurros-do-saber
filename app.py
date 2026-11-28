@@ -622,7 +622,7 @@ def site_context():
             "youtube": os.getenv("SOCIAL_YOUTUBE_URL", "https://www.youtube.com/channel/UCMxbh7jSRUxxX48JSWszc8g"),
             "linkedin": os.getenv("SOCIAL_LINKEDIN_URL", "").strip(),
             "x": os.getenv("SOCIAL_X_URL", "https://x.com/sussurrodosaber"),
-            "whatsapp": os.getenv("SOCIAL_WHATSAPP_URL", "https://wa.me/258852130099"),
+            "whatsapp": os.getenv("SOCIAL_WHATSAPP_CHANNEL_URL", "https://whatsapp.com/channel/0029Vb8qme62P59tPeoz5H2v"),
         },
     }
 
