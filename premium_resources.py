@@ -226,6 +226,19 @@ def save_details(item):
         value=request.form.get(field,'').strip()
         if len(value)>limit:raise ValueError('Campo demasiado extenso: '+field)
         data[field]=value
+    for field, limit in [('requirements', 4000), ('public_demo', 4000), ('difficulty', 40)]:
+        value = request.form.get(field, resource.metadata_fields.get(field, '')).strip()
+        if len(value) > limit:
+            raise ValueError('Campo demasiado extenso: ' + field)
+        data[field] = value
+    if data['difficulty'] not in {'', 'Iniciação', 'Intermédio', 'Avançado'}:
+        raise ValueError('Nível de dificuldade inválido.')
+    if 'duration_hours' in request.form:
+        raw = request.form.get('duration_hours', '').strip()
+        if raw:
+            data['duration_hours'] = integer(raw, 1, 10000)
+    elif 'duration_hours' in resource.metadata_fields:
+        data['duration_hours'] = resource.metadata_fields['duration_hours']
     if data['year']:integer(data['year'],1000,9999)
     for field in ('completion_days',):
         if field in request.form:
