@@ -30,7 +30,7 @@
 @media(max-width:360px){.site-footer .footer-layout{grid-template-columns:1fr}}
 
 /* Sussurros do Saber publication family, above the original footer. */
-.public-site .site-footer.site-footer-adjacent{margin-top:0}
+.public-site .site-footer.site-footer-adjacent{margin-top:clamp(24px,3.5vw,48px)}
 .site-footer .footer-editions{background:#202c35;border-bottom:1px solid #ffffff20;padding:4px 20px}
 .site-footer .footer-editions-inner{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;max-width:720px;margin-inline:auto}
 .site-footer .footer-edition{display:flex;justify-content:center;align-items:center;min-height:48px;padding:5px 18px;min-width:0}
