@@ -108,7 +108,7 @@ def install_features(public, admin):
             response.headers['Content-Security-Policy']=("default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'self'; "
                 "frame-ancestors 'self'; form-action 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
                 "font-src 'self' https://fonts.gstatic.com; script-src 'self' 'nonce-"+nonce+"'; connect-src 'self'; media-src 'self'")
-        if request.endpoint and request.endpoint.startswith('premium.') and request.endpoint not in {'premium.index','premium.library','premium.conditions'}:
+        if request.endpoint and request.endpoint.startswith('premium.') and request.endpoint not in {'premium.index','premium.library','premium.conditions','premium.catalogue_detail'}:
             response.headers['X-Robots-Tag']='noindex, nofollow, noarchive'
         return response
 
@@ -440,7 +440,7 @@ def install_features(public, admin):
         if enrollment:enrollment.state='completed'
         if not certificate:
             certificate=PremiumCertificate(id=secrets.token_hex(16),owner_id=account.id,content_id=ident,content_version=item.version,
-                snapshot={'name':account.name,'title':item.title,'instructor':resource.metadata_fields.get('instructor',''),'lessons':len(lessons)})
+                snapshot={'name':account.name,'title':item.title,'instructor':resource.metadata_fields.get('instructor',''),'lessons':len(lessons),'duration_hours':resource.metadata_fields.get('duration_hours')})
             db.session.add(certificate)
             notify(account.id,'learning','Certificado disponível',item.title,f'certificate:{ident}:{item.version}:{account.id}')
             try:db.session.commit()
@@ -454,13 +454,23 @@ def install_features(public, admin):
         from app import SITE_URL
         from reportlab.platypus import SimpleDocTemplate,Paragraph,Spacer
         from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.graphics.barcode.qr import QrCodeWidget
+        from reportlab.graphics.shapes import Drawing
+        verification_url = SITE_URL.rstrip('/') + url_for('premium.verify_certificate',token=certificate.id)
+        qr = QrCodeWidget(verification_url)
+        x0, y0, x1, y1 = qr.getBounds()
+        scale = 110 / max(x1-x0, y1-y0)
+        drawing = Drawing(110, 110, transform=[scale,0,0,scale,-x0*scale,-y0*scale])
+        drawing.add(qr)
+        hours = certificate.snapshot.get('duration_hours')
+        workload = ('Carga horária: ' + str(hours) + ' h. ') if type(hours) is int and hours > 0 else ''
         output=io.BytesIO();styles=getSampleStyleSheet()
         doc=SimpleDocTemplate(output)
         doc.build([Paragraph('Sussurros do Saber',styles['Title']),Spacer(1,30),Paragraph('Certificado de conclusão',styles['Heading1']),
             Paragraph(escape(certificate.snapshot['name']),styles['Heading2']),Paragraph('Concluiu o percurso educativo '+escape(certificate.snapshot['title'])+'.',styles['BodyText']),
-            Paragraph('Aulas concluídas: '+str(certificate.snapshot['lessons'])+'. Este documento certifica a conclusão do percurso na plataforma; não atribui um grau académico.',styles['BodyText']),
+            Paragraph(workload+'Aulas concluídas: '+str(certificate.snapshot['lessons'])+'. Este documento certifica a conclusão do percurso na plataforma; não atribui um grau académico.',styles['BodyText']),
             Spacer(1,30),Paragraph('Emitido em '+certificate.issued_at.strftime('%d/%m/%Y')+' · Referência '+certificate.id,styles['BodyText']),
-            Paragraph('Verificar autenticidade: '+escape(SITE_URL.rstrip('/')+url_for('premium.verify_certificate',token=certificate.id)),styles['BodyText'])])
+            Paragraph('Verificar autenticidade: '+escape(verification_url),styles['BodyText']),Spacer(1,12),drawing])
         output.seek(0)
         return send_file(output,mimetype='application/pdf',as_attachment=True,download_name='certificado.pdf',max_age=0)
 
