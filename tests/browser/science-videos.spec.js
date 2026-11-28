@@ -19,7 +19,8 @@ test('mobile science videos, language, colour scheme and native playback', async
   await expect(page.getByRole('heading', { name: 'Science Videos' })).toBeVisible();
   await page.locator('#cookieAccept').click();
   await page.locator('#menuToggle').click();
-  await expect(page.locator('#mainNav').getByRole('link', { name: 'Science Videos' })).toBeVisible();
+  await expect(page.locator('#mainNav').getByRole('link', { name: 'Science Videos' })).toHaveCount(0);
+  await expect(page.locator('.site-footer').getByRole('link', { name: 'Science Videos', exact: true })).toHaveAttribute('href', '/en/videos');
   await page.locator('#menuToggle').click();
   await page.getByRole('searchbox', { name: 'Search videos' }).fill('Synthetic');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();

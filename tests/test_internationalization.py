@@ -369,6 +369,27 @@ class InternationalizationTests(unittest.TestCase):
         self.assertIn('&lt;script&gt;',page.text);self.assertNotIn('<script>alert(1)</script>',page.text)
         self.assertNotIn('noindex',page.headers.get('X-Robots-Tag',''))
 
+    def test_simplified_primary_navigation_and_english_homepage(self):
+        from bs4 import BeautifulSoup
+        for path, locale, expected, tagline in [
+            ('/', 'pt-MZ', ['Últimos', 'Notícias', 'Biologia', 'Revistas', 'Biografia Científica',
+             'Premium', 'Os meus favoritos', 'Sobre Nós'], 'Conhecimento aberto · Ciência para todos'),
+            ('/en/', 'en', ['Latest', 'News', 'Biology', 'Journals', 'Scientific Biography',
+             'Premium', 'My bookmarks', 'About us'], 'Open knowledge · Science for everyone'),
+        ]:
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200)
+            doc = BeautifulSoup(response.text, 'html.parser')
+            self.assertEqual(response.headers['Content-Language'], locale)
+            self.assertEqual(doc.html['lang'], locale)
+            self.assertEqual([a.get_text(strip=True) for a in doc.select('#mainNav a')], expected)
+            self.assertIn(tagline, doc.select_one('.topline').get_text(' ', strip=True))
+            self.assertIn('Recent articles' if locale == 'en' else 'Artigos recentes', doc.get_text(' ', strip=True))
+            video_url = '/en/videos' if locale == 'en' else '/videos'
+            self.assertIsNotNone(doc.select_one(f'.site-footer a[href="{video_url}"]'))
+        for path in ('/artigos?categoria=Sa%C3%BAde','/artigos?categoria=Ambiente','/videos','/en/videos'):
+            self.assertEqual(self.client.get(path).status_code, 200)
+
     def test_article_listing_translates_headings_categories_and_search_labels(self):
         from bs4 import BeautifulSoup
         page=self.client.get('/en/artigos')
