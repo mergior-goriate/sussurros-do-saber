@@ -2,19 +2,20 @@
 {% block title %}{{ entry.title }} — Sussurros Premium{% endblock %}
 {% block meta_description %}{{ entry.summary }}{% endblock %}
 {% block premium_content %}
-<nav class="premium-nav" aria-label="Biblioteca"><a href="{{ url_for('premium.library') }}">← Biblioteca exclusiva</a></nav>
+<nav class="premium-nav" aria-label="Biblioteca">{% if preview %}<a href="{{ url_for('premium_admin.edit_content',ident=entry.id) }}">← Voltar ao editor</a>{% else %}<a href="{{ url_for('premium.library') }}">← Biblioteca exclusiva</a>{% endif %}</nav>
+{% if preview %}<p class="premium-notice" role="status">Pré-visualização editorial — esta página não concede acesso aos materiais privados.</p>{% endif %}
 <article class="premium-card">
   <p class="premium-eyebrow">{{ ui(entry.kind) }}{% if entry.category %} · {{ ui(entry.category) }}{% endif %}</p>
   <h1>{{ ui(entry.title) }}</h1>
   {% if metadata.subtitle %}<p>{{ metadata.subtitle }}</p>{% endif %}
-  {% if has_cover %}<img class="premium-catalogue-cover" src="{{ url_for('premium.catalogue_cover', ident=entry.id) }}" alt="" width="640" loading="lazy">{% endif %}
+  {% if has_cover %}<img class="premium-catalogue-cover" src="{{ url_for('premium_admin.preview_cover' if preview else 'premium.catalogue_cover', ident=entry.id) }}" alt="" width="640" loading="lazy">{% endif %}
   <p>{{ ui(entry.summary) }}</p>
   <dl>
     {% for key,label in [('author','Autoria'),('instructor','Formador'),('language','Idioma'),('science_area','Área científica'),('difficulty','Nível de dificuldade'),('duration_hours','Carga horária')] %}
     {% if metadata[key] %}<dt>{{ ui(label) }}</dt><dd>{{ ui(metadata[key]) if key != 'duration_hours' else metadata[key] ~ ' h' }}</dd>{% endif %}
     {% endfor %}
   </dl>
-  {% if can_open %}<a class="premium-button" href="{{ url_for('premium.content', ident=entry.id) }}">Abrir conteúdo</a>
+  {% if preview %}<p>Pré-visualização do catálogo.</p>{% elif can_open %}<a class="premium-button" href="{{ url_for('premium.content', ident=entry.id) }}">Abrir conteúdo</a>
   {% else %}<a class="premium-button" href="{{ url_for('premium.index') }}">Consultar planos Premium</a><p>As aulas e os materiais exclusivos exigem uma subscrição válida.</p>{% endif %}
 </article>
 {% if metadata.objectives or metadata.requirements %}<section class="premium-card">
@@ -24,6 +25,6 @@
 {% if programme %}<section class="premium-card"><h2>Programa</h2><ol>
   {% for module,title in programme %}<li>{% if module %}<strong>{{ module }}</strong> · {% endif %}{{ title }}</li>{% endfor %}
 </ol></section>{% endif %}
-{% if metadata.public_demo %}<section class="premium-card"><h2>Demonstração gratuita</h2><p class="premium-catalogue-copy">{{ metadata.public_demo }}</p></section>{% endif %}
+{% if metadata.public_demo or metadata.public_demo_url %}<section class="premium-card"><h2>Demonstração gratuita</h2>{% if metadata.public_demo_title %}<h3>{{ metadata.public_demo_title }}</h3>{% endif %}<p class="premium-catalogue-copy">{{ metadata.public_demo }}</p>{% if preview %}{% if metadata.public_demo_url %}<p>{{ metadata.public_demo_url }}</p>{% endif %}{% else %}<a class="premium-secondary" href="{{ url_for('premium.catalogue_demo',ident=entry.id) }}">Abrir aula demonstrativa</a>{% endif %}</section>{% endif %}
 {% if related %}<section class="premium-card"><h2>Recursos relacionados</h2><ul>{% for row in related %}<li><a href="{{ url_for('premium.catalogue_detail', ident=row.id) }}">{{ ui(row.title) }}</a></li>{% endfor %}</ul></section>{% endif %}
 {% endblock %}

@@ -72,8 +72,12 @@ def index():
 @premium_bp.get('/biblioteca')
 def library():
     from premium_resources import PremiumResource, visible_clause
+    from internationalization import language
     account = researcher()
     sub = subscription_for(account)
+    edition = request.args.get('idioma', language())
+    if edition not in {'pt', 'en', 'all'}:
+        abort(400)
     kind = request.args.get('tipo', '')
     if kind and kind not in KINDS:
         abort(400)
@@ -82,9 +86,9 @@ def library():
     if len(search) > 120 or len(category) > 80:
         abort(400)
     categories = [value for (value,) in db.session.query(PremiumContent.category).filter(
-        PremiumContent.published.is_(True), visible_clause(), PremiumContent.category != '').distinct().order_by(PremiumContent.category).all()]
+        PremiumContent.published.is_(True), visible_clause(), edition_clause(edition), PremiumContent.category != '').distinct().order_by(PremiumContent.category).all()]
     query = PremiumContent.query.options(load_only(PremiumContent.id, PremiumContent.title, PremiumContent.kind,
-                                                   PremiumContent.summary, PremiumContent.category, PremiumContent.open_access_required)).filter_by(published=True).filter(visible_clause())
+                                                   PremiumContent.summary, PremiumContent.category, PremiumContent.open_access_required)).filter_by(published=True).filter(visible_clause(), edition_clause(edition))
     if kind:
         query = query.filter_by(kind=kind).filter(or_(
             ~db.exists(db.select(PremiumResource.content_id).where(PremiumResource.content_id==PremiumContent.id)),
@@ -121,7 +125,18 @@ def library():
     results = query.order_by(*orders[sort]).paginate(page=int(page), per_page=12, error_out=False)
     return render_template('premium/library.html', results=results, kinds=KINDS, kind=kind,
                            has_access=entitled(sub), search=search, category=category, categories=categories,
-                           resource_type=resource_type,file_format=file_format,formats=FORMATS,sort=sort)
+                           resource_type=resource_type,file_format=file_format,formats=FORMATS,sort=sort,edition=edition)
+
+
+def edition_clause(edition):
+    from premium_models import PremiumResource
+    # Legacy and shared resources remain visible; an explicitly Portuguese or
+    # English edition is excluded from the other language's default catalogue.
+    if edition == 'all':
+        return db.true()
+    opposite = 'en' if edition == 'pt' else 'pt'
+    return ~PremiumContent.id.in_(db.select(PremiumResource.content_id).where(
+        PremiumResource.metadata_fields['edition'].as_string() == opposite))
 
 
 def public_catalogue_query():
@@ -135,38 +150,75 @@ def public_catalogue_query():
 
 @premium_bp.get('/catalogo/<int:ident>')
 def catalogue_detail(ident):
+    return render_catalogue(public_catalogue_query().filter_by(id=ident).first_or_404())
+
+
+@premium_admin_bp.get('/conteudos/<int:ident>/previsualizar')
+@premium_required('content')
+def preview_catalogue(ident):
+    return render_catalogue(db.get_or_404(PremiumContent,ident), preview=True)
+
+
+def render_catalogue(item, *, preview=False):
     from premium_models import PremiumLesson, PremiumFile
     from premium_resources import TYPES, detail
     from premium_members import can_access
-    item = public_catalogue_query().filter_by(id=ident).first_or_404()
+    from internationalization import language
+    ident = item.id
     resource = detail(item)
     # No private lesson body, assessment, file IDs, external media or resource body
     # is passed to the public template. Demonstration is explicitly public copy.
     fields = ('subtitle', 'author', 'instructor', 'science_area', 'language',
-              'objectives', 'requirements', 'difficulty', 'duration_hours', 'public_demo')
+              'objectives', 'requirements', 'difficulty', 'duration_hours', 'public_demo',
+              'edition', 'public_demo_title', 'public_demo_url')
     metadata = {key: resource.metadata_fields.get(key) for key in fields}
     programme = db.session.query(PremiumLesson.module, PremiumLesson.title).filter_by(
         content_id=ident, published=True).order_by(PremiumLesson.position, PremiumLesson.id).all()
     has_cover = db.session.query(PremiumFile.id).filter_by(
         content_id=ident, role='cover', mime='image/jpeg').first() is not None
     related = public_catalogue_query().filter(
-        PremiumContent.id != ident, PremiumContent.category == item.category
-    ).order_by(PremiumContent.id.desc()).limit(3).all() if item.category else []
+        PremiumContent.id != ident, PremiumContent.category == item.category, edition_clause(language())
+    ).order_by(PremiumContent.id.desc()).limit(3).all() if item.category and not preview else []
     return render_template('premium/catalogue_detail.html',
         entry=dict(id=item.id, title=item.title, summary=item.summary, category=item.category,
                    kind=TYPES.get(resource.resource_type, KINDS[item.kind]),
                    open_access=item.open_access_required),
         metadata=metadata, programme=programme, has_cover=has_cover,
         related=[dict(id=row.id, title=row.title) for row in related],
-        can_open=can_access(subscription_for(researcher()), item, resource))
+        can_open=not preview and can_access(subscription_for(researcher()), item, resource), preview=preview)
+
+
+@premium_bp.get('/catalogo/<int:ident>/demonstracao')
+def catalogue_demo(ident):
+    from premium_resources import detail
+    item = public_catalogue_query().filter_by(id=ident).first_or_404()
+    metadata = detail(item).metadata_fields
+    text = metadata.get('public_demo', '')
+    video = metadata.get('public_demo_url', '')
+    if not text and not video:
+        abort(404)
+    return render_template('premium/catalogue_demo.html',
+        entry=dict(id=item.id,title=item.title), demo_title=metadata.get('public_demo_title') or '',
+        demo_text=text, demo_url=video)
+
+
+@premium_admin_bp.get('/conteudos/<int:ident>/previsualizar/capa.jpg')
+@premium_required('content')
+def preview_cover(ident):
+    db.get_or_404(PremiumContent,ident)
+    return catalogue_cover_response(ident)
 
 
 @premium_bp.get('/catalogo/<int:ident>/figuras/capa.jpg')
 def catalogue_cover(ident):
+    public_catalogue_query().filter_by(id=ident).first_or_404()
+    return catalogue_cover_response(ident)
+
+
+def catalogue_cover_response(ident):
     from io import BytesIO
     from flask import send_file
     from premium_models import PremiumFile
-    public_catalogue_query().filter_by(id=ident).first_or_404()
     # Covers are editorially designated public JPEGs. Attachments, videos and
     # documents remain accessible exclusively through the existing protected routes.
     row = PremiumFile.query.filter_by(content_id=ident, role='cover', mime='image/jpeg').first_or_404()

@@ -104,6 +104,22 @@ class PremiumLearningTests(unittest.TestCase):
         db.session.commit()
         self.assertEqual(self.client.get(path).status_code, 404)
 
+    def test_edition_filters_demo_and_editor_preview(self):
+        resource = self.make_resource('course',metadata_fields={
+            'edition':'en','public_demo':'Public sample lesson','public_demo_title':'Introductory lesson'})
+        path=f'/premium/catalogo/{self.item.id}'
+        self.assertNotIn(self.item.title,self.client.get('/premium/biblioteca').text)
+        self.assertIn(self.item.title,self.client.get('/premium/biblioteca?idioma=all').text)
+        self.assertIn('Public sample lesson',self.client.get(path+'/demonstracao').text)
+        self.assertNotIn('SEGREDO-PREMIUM',self.client.get(path+'/demonstracao').text)
+        resource.state='draft';db.session.commit()
+        self.assertEqual(self.client.get(path+'/demonstracao').status_code,404)
+        preview=f'/admin/premium/conteudos/{self.item.id}/previsualizar'
+        self.assertIn(self.client.get(preview).status_code,(302,403))
+        self.admin()
+        self.assertEqual(self.client.get(preview).status_code,200)
+        self.assertIn('Public sample lesson',self.client.get(preview).text)
+
     def test_admin_resource_editor_and_all_management_sections_render(self):
         self.admin()
         for path in ['/admin/premium/conteudos/novo','/admin/premium/relatorios']+[

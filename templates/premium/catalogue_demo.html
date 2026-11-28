@@ -1,0 +1,10 @@
+{% extends 'premium/base.html' %}
+{% block title %}{{ demo_title or entry.title }} — Sussurros Premium{% endblock %}
+{% block premium_content %}
+<nav class="premium-nav"><a href="{{ url_for('premium.catalogue_detail',ident=entry.id) }}">← Voltar ao recurso</a></nav>
+<article class="premium-card premium-reading"><p class="premium-eyebrow">Demonstração gratuita</p><h1>{{ demo_title or entry.title }}</h1>
+{% if demo_text %}<p class="premium-catalogue-copy">{{ demo_text }}</p>{% endif %}
+{% if demo_url %}<p><a class="premium-button" href="{{ demo_url }}" target="_blank" rel="noopener noreferrer">Ver vídeo demonstrativo público</a></p>{% endif %}
+<p>Não é necessário ter conta para consultar esta demonstração. O percurso exclusivo e as avaliações exigem uma subscrição válida.</p>
+<a class="premium-secondary" href="{{ url_for('premium.catalogue_detail',ident=entry.id) }}">Consultar programa e condições</a>
+</article>{% endblock %}
