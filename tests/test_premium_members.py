@@ -93,7 +93,7 @@ class MemberTests(unittest.TestCase):
         self.assertEqual(self.client.get('/premium/painel').status_code,200)
         self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code,403)
 
-    def test_grace_allows_only_previous_resources_and_does_not_extend_itself(self):
+    def test_expiry_revokes_access_even_to_previous_resources(self):
         sub=self.grant(source='billing');self.login();self.csrf()
         resource=self.make_resource(kind='course')
         self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code,200)
@@ -103,8 +103,8 @@ class MemberTests(unittest.TestCase):
         expiry=utcnow()+timedelta(seconds=1);sub.ends_at=expiry;db.session.commit()
         after=expiry+timedelta(days=1)
         with patch('premium_members.utcnow',return_value=after),patch('premium.utcnow',return_value=after):
-            self.assertTrue(in_grace(sub))
-            self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code,200)
+            self.assertFalse(in_grace(sub))
+            self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code,403)
             self.assertEqual(self.client.post(f'/premium/cursos/{self.item.id}/inscricao',data={'csrf_token':'premium-csrf'}).status_code,403)
             other=PremiumContent(title='Outro curso',summary='Público',kind='course',published=True,body='NOVA MATÉRIA')
             db.session.add(other);db.session.commit()
@@ -224,7 +224,7 @@ class MemberTests(unittest.TestCase):
             count=StaffNotice.query.filter_by(researcher_id=self.account.id).count()
             process_membership_notices();db.session.commit()
             self.assertEqual(StaffNotice.query.filter_by(researcher_id=self.account.id).count(),count)
-            self.assertTrue(any('tolerância' in n.subject for n in StaffNotice.query.filter_by(researcher_id=self.account.id)))
+            self.assertTrue(any('expirada' in n.subject for n in StaffNotice.query.filter_by(researcher_id=self.account.id)))
         self.assertEqual(sub.ends_at,before)
 
 
