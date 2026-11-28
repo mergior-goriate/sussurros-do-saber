@@ -271,4 +271,5 @@ def install_members(public, admin):
         if not re.fullmatch('[a-f0-9]{32}',token):abort(404)
         certificate=db.get_or_404(PremiumCertificate,token)
         # Only course and issue date are public; learner names and PDFs remain private.
-        return render_template('premium/certificate_verify.html',certificate=certificate)
+        revoked = bool(certificate.snapshot.get('revoked_at'))
+        return render_template('premium/certificate_verify.html',certificate=certificate,revoked=revoked), 410 if revoked else 200
