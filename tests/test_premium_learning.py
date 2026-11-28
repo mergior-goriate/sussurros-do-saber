@@ -17,7 +17,7 @@ from app import app
 from models import db, utcnow, AdminUser
 from premium_models import (PremiumContent, PremiumResource, PremiumFile, PremiumLesson, PremiumProgress,
     PremiumEvent, PremiumRegistration, PremiumCertificate, PremiumCollectionItem, PremiumSetting,
-    PremiumStaff, PremiumPlanTerms, PremiumCategory, PremiumUsage, PremiumPlan)
+    PremiumStaff, PremiumPlanTerms, PremiumCategory, PremiumUsage, PremiumPlan, PremiumEnrollment)
 from premium_features import process_publications, completion
 from premium_resources import epub_chapters, save_file
 from premium_schema import upgrade_learning_schema
@@ -227,6 +227,7 @@ class PremiumLearningTests(unittest.TestCase):
         form.update(progress_version=progress.version,answer_0='1')
         self.assertEqual(self.client.post(path,data=form).status_code,200)
         self.assertEqual(completion(self.item,self.account)[1],[lesson.id])
+        self.assertEqual(db.session.get(PremiumEnrollment,(self.account.id,self.item.id)).state,'completed')
         response=self.client.post(f'/premium/conteudos/{self.item.id}/certificado',data={'csrf_token':'premium-csrf'})
         self.assertEqual(response.status_code,302)
         self.assertEqual(self.client.get(response.location).mimetype,'application/pdf')
@@ -234,6 +235,29 @@ class PremiumLearningTests(unittest.TestCase):
         self.assertEqual(PremiumCertificate.query.count(),1)
         lesson.body='Versão nova';db.session.commit()
         self.assertEqual(completion(self.item,self.account)[1],[])
+
+    def test_certificate_invalidation_requires_staff_and_preserves_record(self):
+        self.make_resource('course')
+        cert = PremiumCertificate(id=secrets.token_hex(16), owner_id=self.account.id, content_id=self.item.id,
+            content_version=self.item.version, snapshot={'name':self.account.name,'title':self.item.title,'lessons':1})
+        db.session.add(cert);db.session.commit()
+        public = f'/premium/certificados/{cert.id}/verificar'
+        # Resolve the public URL using the route itself, rather than assuming a locale.
+        from flask import url_for
+        with app.test_request_context():
+            public = url_for('premium.verify_certificate', token=cert.id)
+        revoke = f'/admin/premium/certificados/{cert.id}/invalidar'
+        self.assertEqual(self.client.get(public).status_code,200)
+        self.assertNotIn(self.account.name,self.client.get(public).text)
+        self.login(); self.csrf()
+        self.assertIn(self.client.post(revoke,data={'csrf_token':'premium-csrf','reason':'Correcção editorial documentada'}).status_code,(302,403))
+        self.assertFalse(cert.snapshot.get('revoked_at'))
+        self.admin()
+        self.assertEqual(self.client.get('/admin/premium/certificados').status_code,200)
+        response=self.client.post(revoke,data={'csrf_token':'premium-csrf','reason':'Correcção editorial documentada'})
+        self.assertEqual(response.status_code,302)
+        self.assertEqual(self.client.get(public).status_code,410)
+        self.assertEqual(PremiumCertificate.query.count(),1)
 
     def test_lesson_editor_accepts_normal_fields_and_no_code_is_required(self):
         self.make_resource('course');self.admin()
