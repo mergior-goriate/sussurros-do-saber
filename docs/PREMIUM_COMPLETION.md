@@ -14,6 +14,8 @@ O portal usa Flask/SQLAlchemy, com conteúdos, recursos, ficheiros privados, aul
 
 - Inscrições marcadas como concluídas após a aprovação em todas as aulas publicadas; relatório de inscrições, taxa de conclusão e estado actual das subscrições/cursos em CSV.
 
+- Área pessoal: eventos em que a conta está inscrita, materiais associados aos recursos recentes com acesso válido e página de conta com acesso à recuperação segura de palavra-passe.
+
 ## Administração
 Em Administração > Premium > Catálogo, crie/edite um recurso, confirme os direitos e escolha o estado de publicação. Configure os metadados públicos, a capa e a demonstração apenas com material autorizado para publicação pública. Use o gestor de aulas para ordenar módulos e aulas e publicar o programa. Active certificado apenas para cursos aplicáveis. Os materiais privados pertencem aos campos de anexos/vídeos/documentos, não ao texto de demonstração.
 

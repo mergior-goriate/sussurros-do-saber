@@ -9,7 +9,7 @@ from admin import validate_csrf
 from extensions import limiter
 from models import db, utcnow
 from premium_models import (PremiumAccessHistory, PremiumEnrollment, PremiumServiceRequest,
-    PremiumSubscription, PremiumContent, PremiumProgress, PremiumCertificate)
+    PremiumSubscription, PremiumContent, PremiumProgress, PremiumCertificate, PremiumEvent, PremiumRegistration, PremiumFile)
 from premium_access import can, required
 from premium_resources import detail, reader, visible_clause, parse_local
 from premium_settings import notify
@@ -134,9 +134,31 @@ def install_members(public, admin):
         state='Acesso suspenso para verificação' if historical and not sub else subscription_label(sub)
         from premium_features import completion
         progress={item.id:completion(item,account) for item in courses}
+        now = utcnow()
+        events = db.session.query(PremiumContent.id, PremiumContent.title, PremiumEvent.starts_at,
+                    PremiumRegistration.state).select_from(PremiumContent).join(PremiumEvent, PremiumEvent.content_id==PremiumContent.id
+                    ).join(PremiumRegistration, PremiumRegistration.content_id==PremiumContent.id).filter(
+                    PremiumRegistration.owner_id==account.id, PremiumRegistration.state!='cancelled',
+                    PremiumContent.published.is_(True), visible_clause(), PremiumEvent.ends_at>now
+                    ).order_by(PremiumEvent.starts_at).limit(8).all()
+        available_materials = []
+        for item in courses:
+            if not can_access(sub, item, detail(item)):
+                continue
+            enrollment = db.session.get(PremiumEnrollment,(account.id,item.id))
+            if enrollment and (enrollment.state=='suspended' or (enrollment.deadline and enrollment.deadline<=now)):
+                continue
+            if db.session.query(PremiumFile.id).filter(PremiumFile.content_id==item.id,
+                        PremiumFile.role.in_(['attachment','video'])).first():
+                available_materials.append(dict(id=item.id,title=item.title))
         return render_template('premium/dashboard.html',subscription=historical,state=state,has_access=entitled(sub),
-            courses=courses,progress=progress,
+            courses=courses,progress=progress,events=events,available_materials=available_materials,
             certificates=certificates,service_requests=requests,payments=payments,agreement=agreement)
+
+    @public.get('/conta')
+    @member_required
+    def account_settings():
+        return render_template('premium/account.html', account=reader())
 
     @public.post('/cursos/<int:ident>/inscricao')
     @member_required

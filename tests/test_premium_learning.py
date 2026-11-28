@@ -135,6 +135,20 @@ class PremiumLearningTests(unittest.TestCase):
         self.assertEqual(resource.metadata_fields['assessment_pass_percent'],75)
         self.assertIn('Biografia pública de teste',self.client.get(f'/premium/catalogo/{self.item.id}').text)
 
+    def test_member_workspace_lists_own_events_and_account_details(self):
+        self.grant();self.login();self.csrf()
+        self.make_resource('event')
+        self.item.kind='event';self.item.title='Evento inscrito de teste'
+        db.session.add(PremiumEvent(content_id=self.item.id,starts_at=utcnow()+timedelta(days=1),
+            ends_at=utcnow()+timedelta(days=2),meeting_url='https://example.test/reuniao-reservada'))
+        db.session.add(PremiumRegistration(content_id=self.item.id,owner_id=self.account.id))
+        db.session.commit()
+        dashboard=self.client.get('/premium/painel')
+        self.assertEqual(dashboard.status_code,200)
+        self.assertIn('Evento inscrito de teste',dashboard.text)
+        self.assertNotIn('reuniao-reservada',dashboard.text)
+        self.assertIn(self.account.email,self.client.get('/premium/conta').text)
+
     def test_admin_resource_editor_and_all_management_sections_render(self):
         self.admin()
         for path in ['/admin/premium/conteudos/novo','/admin/premium/relatorios']+[

@@ -1,0 +1,7 @@
+{% extends 'premium/base.html' %}
+{% block title %}Definições da conta — Sussurros do Saber{% endblock %}
+{% block premium_content %}
+<nav class="premium-nav"><a href="{{ url_for('premium.member_dashboard') }}">← Área do assinante</a></nav>
+<article class="premium-card"><h1>Definições da conta</h1><dl><dt>Nome</dt><dd>{{ account.name }}</dd><dt>Endereço de e-mail</dt><dd>{{ account.email }}</dd></dl>
+<p>A identidade da conta é partilhada com os serviços editoriais do portal. Utilize o procedimento seguro de recuperação da palavra-passe para efectuar uma alteração.</p><a class="premium-button" href="{{ url_for('submissions.forgot_password') }}">Alterar palavra-passe</a></article>
+{% endblock %}
