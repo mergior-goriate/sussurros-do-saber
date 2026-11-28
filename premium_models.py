@@ -6,11 +6,13 @@ class PremiumPlan(db.Model):
     __table_args__ = (
         db.CheckConstraint("interval IN ('monthly', 'annual')", name='premium_plan_interval'),
         db.CheckConstraint('price_minor >= 0', name='premium_plan_price'),
+        db.CheckConstraint('trial_days BETWEEN 0 AND 30', name='premium_plan_trial_days'),
         db.CheckConstraint('NOT active OR price_minor > 0', name='premium_plan_published_price'),
     )
     id = db.Column(db.Integer, primary_key=True)
     tier = db.Column(db.String(8), nullable=False, default='legacy', server_default='legacy')
     course_limit = db.Column(db.Integer)
+    trial_days = db.Column(db.Integer, nullable=False, default=0, server_default='0')
     name = db.Column(db.String(100), nullable=False)
     interval = db.Column(db.String(10), nullable=False)
     price_minor = db.Column(db.Integer, nullable=False, default=0)

@@ -1,5 +1,5 @@
 """Premium catalogue and complimentary access; payments live in billing.py."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for, has_request_context
 from sqlalchemy import or_
@@ -66,7 +66,44 @@ def index():
     account = researcher()
     sub = subscription_for(account)
     return render_template('premium/index.html', plans=PremiumPlan.query.filter_by(active=True).order_by(PremiumPlan.price_minor).all(),
-                           subscription=sub, has_access=entitled(sub), state=subscription_label(sub), intervals=INTERVALS)
+                           subscription=sub, has_access=entitled(sub), state=subscription_label(sub), intervals=INTERVALS,
+                           trial_available=not account or (account.active and account.verified and not PremiumSubscription.query.filter_by(owner_id=account.id).first()))
+
+
+@premium_bp.post('/planos/<int:ident>/experimental')
+@limiter.limit('5 per hour')
+def claim_trial(ident):
+    from premium_resources import reader
+    from billing_models import BillingAccount
+    validate_csrf()
+    account = reader()
+    plan = PremiumPlan.query.filter_by(id=ident, active=True).first_or_404()
+    if not 1 <= plan.trial_days <= 30:
+        abort(404)
+    risk = db.session.get(BillingAccount, (account.id, True))
+    if risk and (risk.suspended or risk.risk_hold):
+        abort(403)
+    # The unique owner_id on the subscription is also the final concurrency guard.
+    # Existing subscribers (including expired offers) are never overwritten.
+    if PremiumSubscription.query.filter_by(owner_id=account.id).first():
+        abort(409, description='O período experimental destina-se a novas contas Premium.')
+    now = utcnow()
+    snapshot = {key: getattr(plan,key) for key in
+                ('name','tier','interval','currency','price_minor','benefits','course_limit')}
+    snapshot.update(trial=True, trial_days=plan.trial_days)
+    record = PremiumSubscription(owner_id=account.id,plan_id=plan.id,status='active',starts_at=now,
+        ends_at=now+timedelta(days=plan.trial_days),source='complimentary',
+        reason='Período experimental sem cobrança',plan_snapshot=snapshot)
+    try:
+        db.session.add(record)
+        db.session.flush()
+        db.session.add(PremiumAudit(actor='researcher:'+str(account.id), action='subscription.trial',
+            entity_id=record.id,detail={'owner_id':account.id,'plan_id':plan.id,'days':plan.trial_days}))
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        abort(409, description='Já existe um registo de subscrição para esta conta.')
+    return redirect(url_for('premium.member_dashboard'))
 
 
 @premium_bp.get('/biblioteca')
@@ -351,6 +388,10 @@ def plan(ident):
                 raise ValueError('Não repita benefícios.')
             values = dict(tier=request.form.get('tier', record.tier if record else 'legacy'), benefits=benefits, name=name, interval=interval, currency=currency, price_minor=int(amount * 100),
                           active=active, description=text_field('description', 2000, 0))
+            if 'trial_days' in request.form:
+                from premium_resources import integer
+                raw_days = request.form.get('trial_days','').strip()
+                values['trial_days'] = integer(raw_days,0,30) if raw_days else 0
             if 'course_limit' in request.form:
                 from premium_resources import integer
                 raw_limit=request.form.get('course_limit','').strip()

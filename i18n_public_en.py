@@ -1424,4 +1424,10 @@ EN_PUBLIC = {
     "Esta referência corresponde a um certificado de conclusão registado na plataforma.": "This reference corresponds to a completion certificate registered on the platform.",
     "O documento pessoal e a identificação do participante são disponibilizados ao titular na sua conta.": "The personal document and participant identity are available to the holder in their account.",
     "— Sussurros Premium": "— Sussurros Premium",
+    "Período experimental gratuito:": "Free trial period:",
+    "dia": "day",
+    "dias": "days",
+    "Sem cobrança nem renovação automática.": "No charge or automatic renewal.",
+    "Iniciar período experimental": "Start free trial",
+    "Entrar para experimentar": "Sign in to try",
 }

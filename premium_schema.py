@@ -10,6 +10,7 @@ def upgrade_premium_schema(connection):
     from premium_catalogue_schema import upgrade_catalogue_schema
     upgrade_catalogue_schema(connection)
     upgrade_learning_schema(connection)
+    upgrade_trial_schema(connection)
     if not connection.scalar(select(func.count()).select_from(PremiumPlan.__table__)):
         connection.execute(PremiumPlan.__table__.insert(), [
             dict(name='Premium Mensal', interval='monthly', price_minor=0, currency='MZN',
@@ -37,3 +38,10 @@ def upgrade_instructor_schema(connection):
             connection.exec_driver_sql('ALTER TABLE premium_resource ADD COLUMN instructor_id INTEGER REFERENCES premium_instructor(id)')
         connection.exec_driver_sql('CREATE INDEX IF NOT EXISTS ix_premium_resource_instructor_id ON premium_resource (instructor_id)')
 
+
+
+def upgrade_trial_schema(connection):
+    if inspect(connection).has_table('premium_plan'):
+        columns = {column['name'] for column in inspect(connection).get_columns('premium_plan')}
+        if 'trial_days' not in columns:
+            connection.exec_driver_sql('ALTER TABLE premium_plan ADD COLUMN trial_days INTEGER NOT NULL DEFAULT 0 CHECK (trial_days BETWEEN 0 AND 30)')
