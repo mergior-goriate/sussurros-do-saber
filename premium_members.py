@@ -1,4 +1,4 @@
-"""Subscriber workspace, limited grace access and audited service requests."""
+"""Subscriber workspace, expiry enforcement and audited service requests."""
 from datetime import timedelta
 from functools import wraps
 from flask import abort, flash, redirect, render_template, request, session, url_for
@@ -23,9 +23,9 @@ GRACE = timedelta(days=3)
 
 
 def in_grace(sub, now=None):
-    now = now or utcnow()
-    return bool(sub and sub.source == 'billing' and sub.status == 'active'
-                and sub.starts_at < sub.ends_at <= now < sub.ends_at + GRACE)
+    # Kept for compatibility with existing callers. Renewal reminders do not
+    # extend the authorised subscription period.
+    return False
 
 
 def previously_accessed(sub, item):
@@ -39,7 +39,7 @@ def can_access(sub, item, resource, now=None, allow_grace=True):
     if item.open_access_required: return True
     if not sub or resource.plan_ids and sub.plan_id not in resource.plan_ids: return False
     if sub.plan.tier in {'pro','max'} and not resource.plan_ids: return False
-    return entitled(sub,now) or bool(allow_grace and in_grace(sub,now) and previously_accessed(sub,item))
+    return entitled(sub,now)
 
 
 def member_required(view):
@@ -93,10 +93,8 @@ def process_membership_notices(limit=100, now=None):
     now=now or utcnow();count=0
     phases=[('reminder',PremiumSubscription.ends_at>now,PremiumSubscription.ends_at<=now+GRACE,
              'Renovação próxima','O período pago termina dentro de três dias. Consulte a subscrição para regularizar a renovação.'),
-            ('grace',PremiumSubscription.ends_at<=now,PremiumSubscription.ends_at>now-GRACE,
-             'Período de tolerância','A subscrição venceu. Durante três dias pode continuar materiais anteriores; novas inscrições exigem pagamento.'),
-            ('expired',PremiumSubscription.ends_at<=now-GRACE,PremiumSubscription.ends_at<=now-GRACE,
-             'Tolerância terminada','O período de tolerância terminou. Os conteúdos exclusivos estão restritos; o histórico e os certificados foram preservados.')]
+            ('expired',PremiumSubscription.ends_at<=now,PremiumSubscription.ends_at<=now,
+             'Subscrição expirada','A subscrição venceu. Os conteúdos exclusivos estão restritos; o histórico e os certificados foram preservados.')]
     for phase,lower,upper,subject,body in phases:
         # Skip delivered records before applying the batch limit.
         candidates=PremiumSubscription.query.filter_by(source='billing',status='active').filter(lower,upper).order_by(PremiumSubscription.id)
@@ -133,11 +131,11 @@ def install_members(public, admin):
         requests=PremiumServiceRequest.query.filter_by(owner_id=account.id).order_by(PremiumServiceRequest.created_at.desc()).limit(6).all()
         payments=BillingOrder.query.filter_by(owner_id=account.id).order_by(BillingOrder.created_at.desc()).limit(5).all()
         agreement=db.session.get(BillingAccount,(account.id,True)) if historical.source=='billing' else None
-        state='Acesso suspenso para verificação' if historical and not sub else ('Em tolerância' if in_grace(sub) else subscription_label(sub))
+        state='Acesso suspenso para verificação' if historical and not sub else subscription_label(sub)
         from premium_features import completion
         progress={item.id:completion(item,account) for item in courses}
         return render_template('premium/dashboard.html',subscription=historical,state=state,has_access=entitled(sub),
-            grace=in_grace(sub),grace_end=historical.ends_at+GRACE,courses=courses,progress=progress,
+            courses=courses,progress=progress,
             certificates=certificates,service_requests=requests,payments=payments,agreement=agreement)
 
     @public.post('/cursos/<int:ident>/inscricao')
