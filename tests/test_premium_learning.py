@@ -80,6 +80,30 @@ class PremiumLearningTests(unittest.TestCase):
     def csrf(self):
         with self.client.session_transaction() as session:session['csrf_token']='premium-csrf'
 
+    def test_public_catalogue_programme_and_demo_are_separate_from_private_learning(self):
+        resource = self.make_resource('course', metadata_fields={
+            'public_demo': 'Demonstração editorial gratuita', 'requirements': 'Conhecimentos básicos',
+            'duration_hours': 12, 'rights_confirmed': True})
+        db.session.add_all([
+            PremiumLesson(content_id=self.item.id, module='Módulo 1', title='Aula pública (título)',
+                          body='Corpo exclusivo de aprendizagem', published=True),
+            PremiumLesson(content_id=self.item.id, title='Aula em rascunho', published=False)])
+        db.session.commit()
+        path = f'/premium/catalogo/{self.item.id}'
+        response = self.client.get(path)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('Demonstração editorial gratuita', response.text)
+        self.assertIn('Aula pública (título)', response.text)
+        self.assertNotIn('Aula em rascunho', response.text)
+        self.assertNotIn('Corpo exclusivo de aprendizagem', response.text)
+        self.assertNotIn('SEGREDO-PREMIUM', response.text)
+        self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code, 403)
+        self.assertEqual(self.client.get('/premium/biblioteca?ordem=title').status_code, 200)
+        self.assertEqual(self.client.get('/premium/biblioteca?ordem=invalid').status_code, 400)
+        resource.state = 'archived'
+        db.session.commit()
+        self.assertEqual(self.client.get(path).status_code, 404)
+
     def test_admin_resource_editor_and_all_management_sections_render(self):
         self.admin()
         for path in ['/admin/premium/conteudos/novo','/admin/premium/relatorios']+[
