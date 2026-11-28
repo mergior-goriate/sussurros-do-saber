@@ -17,11 +17,14 @@ test('publication strip replaces the gap, keeps all three logos clickable, and a
       await expect.poll(() => image.evaluate(img=>img.complete&&img.naturalWidth>0)).toBeTruthy();
       const box=await item.boundingBox();
       expect(box.height).toBeGreaterThanOrEqual(44);
+      const logo=await image.boundingBox();
+      expect(logo.height).toBeLessThanOrEqual(width<=700?31:37);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x+box.width).toBeLessThanOrEqual(width+1);
     }
     const bottom=await page.locator('.newsletter-signup').boundingBox();
     const band=await strip.boundingBox();
+    expect(band.height).toBeLessThanOrEqual(58);
     expect(Math.abs(band.y-(bottom.y+bottom.height))).toBeLessThanOrEqual(1);
     await expect(page.locator('.footer-layout')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
