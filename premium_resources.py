@@ -236,6 +236,20 @@ def save_details(item):
         raise ValueError('Idioma da edição inválido.')
     data['edition'] = edition
     data['public_demo_url'] = safe_url(request.form.get('public_demo_url', resource.metadata_fields.get('public_demo_url', '')).strip())
+    if 'assessment_pass_percent' in request.form:
+        raw_pass = request.form.get('assessment_pass_percent', '').strip()
+        data['assessment_pass_percent'] = integer(raw_pass, 1, 100) if raw_pass else 100
+    elif 'assessment_pass_percent' in resource.metadata_fields:
+        data['assessment_pass_percent'] = resource.metadata_fields['assessment_pass_percent']
+    if 'instructor_id' in request.form:
+        from premium_models import PremiumInstructor
+        raw_instructor = request.form.get('instructor_id', '').strip()
+        instructor = db.session.get(PremiumInstructor, integer(raw_instructor)) if raw_instructor else None
+        if raw_instructor and (not instructor or (not instructor.active and instructor.id != resource.instructor_id)):
+            raise ValueError('Escolha um formador activo.')
+        resource.instructor_id = instructor.id if instructor else None
+        if instructor:
+            data['instructor'] = instructor.name
     if data['difficulty'] not in {'', 'Iniciação', 'Intermédio', 'Avançado'}:
         raise ValueError('Nível de dificuldade inválido.')
     if 'duration_hours' in request.form:

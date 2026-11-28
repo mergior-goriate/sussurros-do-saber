@@ -50,12 +50,19 @@ def progress_for(account, item):
     return row
 
 
+def assessment_threshold(resource):
+    value = resource.metadata_fields.get('assessment_pass_percent', 100)
+    return value if type(value) is int and 1 <= value <= 100 else 100
+
+
 def completion(item, account):
     lessons=PremiumLesson.query.filter_by(content_id=item.id,published=True).order_by(PremiumLesson.position,PremiumLesson.id).all()
     progress=db.session.get(PremiumProgress,(account.id,item.id))
     results=progress.results if progress else {}
+    threshold = assessment_threshold(detail(item))
     completed=[lesson.id for lesson in lessons if results.get(str(lesson.id),{}).get('version')==lesson.version
-               and results[str(lesson.id)].get('passed') is True]
+               and results[str(lesson.id)].get('passed') is True
+               and (not lesson.questions or results[str(lesson.id)].get('threshold',100)==threshold)]
     return lessons,completed
 
 
@@ -417,8 +424,9 @@ def install_features(public, admin):
             correct=0
             for n,question in enumerate(row.questions):
                 if request.form.get('answer_'+str(n))==str(question['answer']):correct+=1
-            passed=not row.questions or correct==len(row.questions)
-            progress.results={**progress.results,str(row.id):{'version':row.version,'passed':passed,'score':correct,'total':len(row.questions)}}
+            threshold = assessment_threshold(resource)
+            passed = not row.questions or correct * 100 >= threshold * len(row.questions)
+            progress.results={**progress.results,str(row.id):{'version':row.version,'passed':passed,'score':correct,'total':len(row.questions),'threshold':threshold}}
             progress.updated_at=utcnow();record_usage(item,'lesson_completed' if passed else 'assessment_attempt')
             if passed and resource.resource_type == 'course':
                 all_lessons, completed_lessons = completion(item, account)
@@ -432,7 +440,7 @@ def install_features(public, admin):
             except (StaleDataError,IntegrityError):db.session.rollback();abort(409)
             feedback='Aula concluída.' if passed else 'Reveja a aula e tente novamente. Respostas certas: '+str(correct)+' de '+str(len(row.questions))+'.'
         record_usage(item,'lesson_view');db.session.commit()
-        return render_template('premium/lesson.html',item=item,lesson=row,progress=progress,feedback=feedback)
+        return render_template('premium/lesson.html',item=item,lesson=row,progress=progress,feedback=feedback,threshold=assessment_threshold(resource))
 
     @public.post('/conteudos/<int:ident>/certificado')
     def certificate(ident):
@@ -446,7 +454,7 @@ def install_features(public, admin):
         if enrollment:enrollment.state='completed'
         if not certificate:
             certificate=PremiumCertificate(id=secrets.token_hex(16),owner_id=account.id,content_id=ident,content_version=item.version,
-                snapshot={'name':account.name,'title':item.title,'instructor':resource.metadata_fields.get('instructor',''),'lessons':len(lessons),'duration_hours':resource.metadata_fields.get('duration_hours')})
+                snapshot={'name':account.name,'title':item.title,'instructor':resource.instructor.name if resource.instructor else resource.metadata_fields.get('instructor',''),'lessons':len(lessons),'duration_hours':resource.metadata_fields.get('duration_hours')})
             db.session.add(certificate)
             notify(account.id,'learning','Certificado disponível',item.title,f'certificate:{ident}:{item.version}:{account.id}')
         try:db.session.commit()

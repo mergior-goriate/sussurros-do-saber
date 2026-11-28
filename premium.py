@@ -170,8 +170,12 @@ def render_catalogue(item, *, preview=False):
     # is passed to the public template. Demonstration is explicitly public copy.
     fields = ('subtitle', 'author', 'instructor', 'science_area', 'language',
               'objectives', 'requirements', 'difficulty', 'duration_hours', 'public_demo',
-              'edition', 'public_demo_title', 'public_demo_url')
+              'edition', 'public_demo_title', 'public_demo_url', 'assessment_pass_percent')
     metadata = {key: resource.metadata_fields.get(key) for key in fields}
+    if resource.instructor:
+        metadata['instructor'] = resource.instructor.name
+        metadata['instructor_affiliation'] = resource.instructor.affiliation
+        metadata['instructor_biography'] = resource.instructor.biography
     programme = db.session.query(PremiumLesson.module, PremiumLesson.title).filter_by(
         content_id=ident, published=True).order_by(PremiumLesson.position, PremiumLesson.id).all()
     has_cover = db.session.query(PremiumFile.id).filter_by(
@@ -382,6 +386,37 @@ def plan(ident):
     return render_template('admin/premium_plan.html', item=record, error=error, intervals=INTERVALS), 400 if error else 200
 
 
+@premium_admin_bp.route('/formadores', methods=['GET', 'POST'])
+@premium_required('content')
+@limiter.limit('60 per hour', methods=['POST'])
+def instructors():
+    from premium_models import PremiumInstructor
+    from premium_resources import integer
+    from request_values import pagination_page
+    error = None
+    if request.method == 'POST':
+        validate_csrf()
+        try:
+            ident = request.form.get('id')
+            record = db.get_or_404(PremiumInstructor, integer(ident)) if ident else PremiumInstructor()
+            if ident:
+                check_version(record)
+            record.name = text_field('name', 180)
+            record.affiliation = text_field('affiliation', 180, 0)
+            record.biography = text_field('biography', 4000, 0)
+            record.active = request.form.get('active') == 'on'
+            db.session.add(record)
+            audit('instructor.save', record, {'name': record.name, 'active': record.active})
+            commit()
+            return redirect(url_for('premium_admin.instructors'))
+        except ValueError as exc:
+            db.session.rollback()
+            error = str(exc)
+    rows = PremiumInstructor.query.order_by(PremiumInstructor.name, PremiumInstructor.id).paginate(
+        page=pagination_page(), per_page=20, error_out=False)
+    return render_template('admin/premium_instructors.html', rows=rows, error=error), 400 if error else 200
+
+
 @premium_admin_bp.route('/conteudos/novo', methods=['GET', 'POST'], defaults={'ident': None})
 @premium_admin_bp.route('/conteudos/<int:ident>', methods=['GET', 'POST'])
 @premium_required('content')
@@ -417,7 +452,7 @@ def edit_content(ident):
             record=db.session.get(PremiumContent,ident) if ident else None
             error = str(exc)
     from premium_resources import detail, TYPES, STATES
-    from premium_models import PremiumFile,PremiumEvent,PremiumCollectionItem,PremiumCategory
+    from premium_models import PremiumFile,PremiumEvent,PremiumCollectionItem,PremiumCategory,PremiumInstructor
     collection_positions={r.content_id:r.position for r in PremiumCollectionItem.query.filter_by(collection_id=ident)} if ident else {}
     collection_choices=PremiumContent.query.options(load_only(PremiumContent.id,PremiumContent.title,PremiumContent.kind)).filter(PremiumContent.id!=ident).order_by(PremiumContent.id.desc()).limit(200).all()
     if collection_positions:
@@ -429,7 +464,8 @@ def edit_content(ident):
         event=db.session.get(PremiumEvent,ident) if ident else None,
         collection_ids=','.join(str(r.content_id) for r in PremiumCollectionItem.query.filter_by(collection_id=ident).order_by(PremiumCollectionItem.position)) if ident else '',
         collection_choices=collection_choices,collection_positions=collection_positions,
-        available_plans=PremiumPlan.query.order_by(PremiumPlan.id).all(),categories=PremiumCategory.query.order_by(PremiumCategory.name).all()), 400 if error else 200
+        available_plans=PremiumPlan.query.order_by(PremiumPlan.id).all(),categories=PremiumCategory.query.order_by(PremiumCategory.name).all(),
+        instructors=PremiumInstructor.query.order_by(PremiumInstructor.name).all()), 400 if error else 200
 
 
 def utc_date(name):

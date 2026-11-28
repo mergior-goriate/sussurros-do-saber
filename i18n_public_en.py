@@ -1419,4 +1419,9 @@ EN_PUBLIC = {
     "Inglês": "English",
     "Português": "Portuguese",
     "Em destaque": "Featured",
+    "Critérios de conclusão": "Completion criteria",
+    "Percentagem mínima de aprovação:": "Minimum pass percentage:",
+    "Esta referência corresponde a um certificado de conclusão registado na plataforma.": "This reference corresponds to a completion certificate registered on the platform.",
+    "O documento pessoal e a identificação do participante são disponibilizados ao titular na sua conta.": "The personal document and participant identity are available to the holder in their account.",
+    "— Sussurros Premium": "— Sussurros Premium",
 }

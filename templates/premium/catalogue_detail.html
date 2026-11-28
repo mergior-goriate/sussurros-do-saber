@@ -18,6 +18,8 @@
   {% if preview %}<p>Pré-visualização do catálogo.</p>{% elif can_open %}<a class="premium-button" href="{{ url_for('premium.content', ident=entry.id) }}">Abrir conteúdo</a>
   {% else %}<a class="premium-button" href="{{ url_for('premium.index') }}">Consultar planos Premium</a><p>As aulas e os materiais exclusivos exigem uma subscrição válida.</p>{% endif %}
 </article>
+{% if metadata.instructor_affiliation or metadata.instructor_biography %}<section class="premium-card"><h2>Formador</h2><p>{{ metadata.instructor_affiliation }}</p><p class="premium-catalogue-copy">{{ metadata.instructor_biography }}</p></section>{% endif %}
+{% if metadata.assessment_pass_percent %}<section class="premium-card"><h2>Critérios de conclusão</h2><p>Percentagem mínima de aprovação: {{ metadata.assessment_pass_percent }}%.</p></section>{% endif %}
 {% if metadata.objectives or metadata.requirements %}<section class="premium-card">
   {% if metadata.objectives %}<h2>Objectivos de aprendizagem</h2><p class="premium-catalogue-copy">{{ metadata.objectives }}</p>{% endif %}
   {% if metadata.requirements %}<h2>Requisitos de participação</h2><p class="premium-catalogue-copy">{{ metadata.requirements }}</p>{% endif %}

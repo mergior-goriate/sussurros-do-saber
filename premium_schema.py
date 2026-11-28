@@ -1,5 +1,5 @@
 """Additive Premium schema installation; never touches articles or journals."""
-from sqlalchemy import select, func
+from sqlalchemy import select, func, inspect
 from models import db
 from premium_models import PremiumPlan, PremiumSubscription, PremiumContent, PremiumAudit
 
@@ -21,8 +21,19 @@ def upgrade_premium_schema(connection):
 
 def upgrade_learning_schema(connection):
     import premium_models
-    names = ('premium_resource','premium_file','premium_lesson','premium_progress','premium_event',
+    names = ('premium_instructor','premium_resource','premium_file','premium_lesson','premium_progress','premium_event',
              'premium_registration','premium_collection_item','premium_certificate','premium_setting',
              'premium_staff','premium_plan_terms','premium_category','premium_usage')
     db.metadata.create_all(connection, tables=[db.metadata.tables[name] for name in names], checkfirst=True)
+    upgrade_instructor_schema(connection)
+
+
+def upgrade_instructor_schema(connection):
+    from premium_models import PremiumInstructor
+    PremiumInstructor.__table__.create(connection, checkfirst=True)
+    if inspect(connection).has_table('premium_resource'):
+        columns = {column['name'] for column in inspect(connection).get_columns('premium_resource')}
+        if 'instructor_id' not in columns:
+            connection.exec_driver_sql('ALTER TABLE premium_resource ADD COLUMN instructor_id INTEGER REFERENCES premium_instructor(id)')
+        connection.exec_driver_sql('CREATE INDEX IF NOT EXISTS ix_premium_resource_instructor_id ON premium_resource (instructor_id)')
 

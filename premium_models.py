@@ -67,11 +67,23 @@ class PremiumAudit(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
 
+class PremiumInstructor(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(180), nullable=False)
+    affiliation = db.Column(db.String(180), nullable=False, default='')
+    biography = db.Column(db.Text, nullable=False, default='')
+    active = db.Column(db.Boolean, nullable=False, default=True)
+    version = db.Column(db.Integer, nullable=False, default=1)
+    __mapper_args__ = {'version_id_col': version}
+
+
 class PremiumResource(db.Model):
     """Additional metadata for the existing catalogue, without duplicating content."""
     content_id = db.Column(db.Integer, db.ForeignKey('premium_content.id', ondelete='CASCADE'), primary_key=True)
     resource_type = db.Column(db.String(20), nullable=False, default='document')
     metadata_fields = db.Column(db.JSON, nullable=False, default=dict)
+    instructor_id = db.Column(db.Integer, db.ForeignKey('premium_instructor.id'), index=True)
+    instructor = db.relationship('PremiumInstructor')
     state = db.Column(db.String(16), nullable=False, default='draft', index=True)
     publish_at = db.Column(db.DateTime, index=True)
     plan_ids = db.Column(db.JSON, nullable=False, default=list)

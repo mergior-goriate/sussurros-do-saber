@@ -17,7 +17,7 @@ from app import app
 from models import db, utcnow, AdminUser
 from premium_models import (PremiumContent, PremiumResource, PremiumFile, PremiumLesson, PremiumProgress,
     PremiumEvent, PremiumRegistration, PremiumCertificate, PremiumCollectionItem, PremiumSetting,
-    PremiumStaff, PremiumPlanTerms, PremiumCategory, PremiumUsage, PremiumPlan, PremiumEnrollment)
+    PremiumStaff, PremiumPlanTerms, PremiumCategory, PremiumUsage, PremiumPlan, PremiumEnrollment, PremiumInstructor)
 from premium_features import process_publications, completion
 from premium_resources import epub_chapters, save_file
 from premium_schema import upgrade_learning_schema
@@ -25,7 +25,7 @@ from premium_settings import notify
 from governance_models import StaffNotice
 
 MODELS=(PremiumUsage,PremiumCertificate,PremiumRegistration,PremiumProgress,PremiumCollectionItem,
-        PremiumLesson,PremiumFile,PremiumEvent,PremiumResource,PremiumPlanTerms,PremiumStaff,PremiumSetting,PremiumCategory)
+        PremiumLesson,PremiumFile,PremiumEvent,PremiumResource,PremiumInstructor,PremiumPlanTerms,PremiumStaff,PremiumSetting,PremiumCategory)
 
 
 def pdf_bytes(named=False):
@@ -119,6 +119,21 @@ class PremiumLearningTests(unittest.TestCase):
         self.admin()
         self.assertEqual(self.client.get(preview).status_code,200)
         self.assertIn('Public sample lesson',self.client.get(preview).text)
+
+    def test_instructor_directory_association_and_public_profile(self):
+        self.admin()
+        r = self.client.post('/admin/premium/formadores', data={
+            'csrf_token':'premium-csrf','name':'Formador de teste','affiliation':'Instituição de teste',
+            'biography':'Biografia pública de teste','active':'on'})
+        self.assertEqual(r.status_code,302,r.text)
+        instructor = PremiumInstructor.query.one()
+        r = self.client.post(f'/admin/premium/conteudos/{self.item.id}',data=self.form(
+            resource_type='course',instructor_id=str(instructor.id),assessment_pass_percent='75'))
+        self.assertEqual(r.status_code,302,r.text)
+        resource = db.session.get(PremiumResource,self.item.id)
+        self.assertEqual(resource.instructor_id,instructor.id)
+        self.assertEqual(resource.metadata_fields['assessment_pass_percent'],75)
+        self.assertIn('Biografia pública de teste',self.client.get(f'/premium/catalogo/{self.item.id}').text)
 
     def test_admin_resource_editor_and_all_management_sections_render(self):
         self.admin()
@@ -453,4 +468,5 @@ class PremiumLearningMigrationTests(unittest.TestCase):
             connection.execute(text("INSERT INTO premium_content VALUES (7,'Texto preservado')"))
             upgrade_learning_schema(connection);upgrade_learning_schema(connection)
             self.assertEqual(connection.execute(text('SELECT body FROM premium_content')).scalar(),'Texto preservado')
-            self.assertTrue({'premium_resource','premium_file','premium_lesson','premium_event','premium_staff'}.issubset(inspect(connection).get_table_names()))
+            self.assertTrue({'premium_resource','premium_file','premium_lesson','premium_event','premium_staff','premium_instructor'}.issubset(inspect(connection).get_table_names()))
+            self.assertIn('instructor_id', {column['name'] for column in inspect(connection).get_columns('premium_resource')})
