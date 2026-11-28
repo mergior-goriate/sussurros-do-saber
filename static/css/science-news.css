@@ -52,8 +52,8 @@
 /* Página inicial: composição editorial das últimas notícias.
    Isolada para não alterar a listagem pública nem os restantes cartões. */
 .home-science-news { gap: 1rem; }
-.home-science-news .news-home-heading { gap: 1rem; align-items: end; }
-.home-science-news .news-home-heading h2 { min-width: 0; font-size: clamp(1.3rem, 2.2vw, 1.75rem); }
+.home-science-news .news-home-heading { gap: 1rem; align-items: end; border-top: 3px solid currentColor; padding-top: .65rem; }
+.home-science-news .news-home-heading h2 { min-width: 0; border-top: 0; padding-top: 0; font-size: clamp(1.3rem, 2.2vw, 1.75rem); }
 .home-science-news .news-home-heading > a { color: #1e4e8c; font-size: .85rem; font-weight: 700; white-space: nowrap; }
 .home-science-news .home-news-grid,
 .home-science-news .home-news-grid:has(> :first-child:nth-last-child(n+4)) {

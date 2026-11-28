@@ -124,3 +124,20 @@ for (const [path, selector] of [['/', '.home-science-news'], ['/noticias', '.sci
     });
   }
 }
+
+test('home news rule spans both heading and view-all link', async ({ page }) => {
+  execFileSync('python', ['tests/browser/science_news_fixture.py']);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const header = page.locator('.home-science-news .news-home-heading');
+    const grid = page.locator('.home-science-news .home-news-grid');
+    await expect(header).toHaveCSS('border-top-width', '3px');
+    await expect(header.locator('h2')).toHaveCSS('border-top-width', '0px');
+    const band = await header.boundingBox(), cards = await grid.boundingBox();
+    const link = await header.locator('a').boundingBox();
+    expect(Math.abs(band.x - cards.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(band.width - cards.width)).toBeLessThanOrEqual(1);
+    expect(link.x + link.width).toBeLessThanOrEqual(band.x + band.width + 1);
+  }
+});
