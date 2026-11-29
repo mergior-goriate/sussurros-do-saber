@@ -41,14 +41,14 @@
   </header>
   {% set active_section=request.view_args.get('section','') if request.view_args else '' %}
   {% set endpoint=request.endpoint %}
-  {% set content_active=active_section in ['catalogo','videos','coleccoes'] or endpoint in ['premium_admin.edit_content','premium_admin.editions','premium_admin.preview_catalogue'] %}
+  {% set content_active=active_section in ['catalogo','videos','coleccoes'] or endpoint in ['premium_admin.edit_content','premium_admin.editions','premium_admin.preview_catalogue','premium_admin.open_books'] %}
   {% set learning_active=active_section in ['cursos','eventos'] or endpoint in ['premium_admin.lessons','premium_admin.instructors','premium_admin.participants','premium_admin.certificates'] %}
   {% set commercial_active=active_section in ['planos','beneficios','membros'] or endpoint in ['premium_admin.plan','premium_admin.grant','premium_admin.subscription','premium_admin.coupons','premium_finance.dashboard'] %}
   {% set operations_active=active_section in ['relatorios','notificacoes','configuracoes'] or endpoint in ['premium_admin.reports','premium_admin.member_requests'] %}
   <nav class="premium-workspace-nav" aria-label="Gestão Premium" data-premium-workspace-nav>
     <a class="premium-workspace-tab" href="{{ url_for('premium_admin.dashboard') }}" {% if endpoint=='premium_admin.dashboard' %}aria-current="page"{% endif %}>{{ icon('overview') }} Visão geral</a>
     {% if premium_can('content') %}
-    <details class="premium-workspace-group {{ 'is-current' if content_active else '' }}"><summary>{{ icon('library') }} <span>Catálogo</span>{{ icon('chevron') }}</summary><div class="premium-workspace-menu">{{ section_links(['catalogo','videos','coleccoes']) }}</div></details>
+    <details class="premium-workspace-group {{ 'is-current' if content_active else '' }}"><summary>{{ icon('library') }} <span>Catálogo</span>{{ icon('chevron') }}</summary><div class="premium-workspace-menu">{{ section_links(['catalogo','videos','coleccoes']) }}{{ workspace_link('premium_admin.open_books','Importar livros abertos') }}</div></details>
     {% endif %}
     {% if premium_can('content') or premium_can('events') or premium_can('members') %}
     <details class="premium-workspace-group {{ 'is-current' if learning_active else '' }}"><summary>{{ icon('learn') }} <span>Aprendizagem</span>{{ icon('chevron') }}</summary><div class="premium-workspace-menu">{{ section_links(['cursos','eventos']) }}{% if premium_can('content') %}{{ workspace_link('premium_admin.instructors','Formadores') }}{% endif %}{% if premium_can('members') %}{{ workspace_link('premium_admin.certificates','Certificados') }}{% endif %}</div></details>

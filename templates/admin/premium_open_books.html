@@ -1,0 +1,26 @@
+{% extends 'admin/premium_base.html' %}
+{% block premium_heading %}Importar livros de acesso aberto{% endblock %}
+{% block premium_subtitle %}Crie registos editáveis e obtenha as edições oficiais autorizadas.{% endblock %}
+{% block premium_admin_content %}
+<section class="premium-admin-card">
+  <p>Os nove livros são importados como rascunhos. A origem e a licença ficam registadas; nenhuma obra é publicada automaticamente. Confirme a edição e os direitos de todos os materiais antes de publicar. Verifique que o acesso, a marca de água e as condições de entrega não contrariem a licença; não imponha restrições à redistribuição autorizada.</p>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="admin-primary" name="action" value="create">Criar os 9 rascunhos</button></form>
+</section>
+<div class="premium-admin-grid">
+{% for book,resource,attached in rows %}
+<article class="premium-admin-card">
+ <h2>{{ book.title }}</h2><p>{{ book.author }} · {{ book.category }} · {{ book.edition|upper }}</p>
+ <p><a href="{{ licences[book.license] }}">{{ book.license }}</a> · <a href="{{ book.source }}" target="_blank" rel="noopener noreferrer">Fonte oficial</a></p>
+ {% if resource %}
+ <p>{{ premium_states.get(resource.state,resource.state) }} · {{ 'Documento anexado' if attached else 'Ficheiro pendente' }}</p>
+ <a class="premium-admin-action" href="{{ url_for('premium_admin.edit_content',ident=resource.content_id) }}">Editar recurso</a>
+ {% if book.pdf and not attached and resource.state=='draft' %}
+ <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="book" value="{{ book.key }}"><button class="admin-primary" name="action" value="attach">Anexar PDF oficial</button></form>
+ {% elif not attached %}
+ <p>Descarregue uma edição autorizada na fonte oficial e anexe-a no editor.</p>
+ {% endif %}
+ {% else %}<p>Ainda não importado. Os títulos já existentes não são substituídos.</p>{% endif %}
+</article>
+{% endfor %}
+</div>
+{% endblock %}
