@@ -1,5 +1,5 @@
 """Premium catalogue and complimentary access; payments live in billing.py."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for, has_request_context
 from sqlalchemy import or_
@@ -46,8 +46,7 @@ def subscription_label(subscription):
     if subscription.status != 'active':
         return STATES[subscription.status]
     if subscription.ends_at <= utcnow():
-        from premium_members import in_grace
-        return 'Em tolerância' if in_grace(subscription) else 'Expirada'
+        return 'Expirada'
     return 'Activa' if subscription.starts_at <= utcnow() else 'Por iniciar'
 
 
@@ -67,14 +66,55 @@ def index():
     account = researcher()
     sub = subscription_for(account)
     return render_template('premium/index.html', plans=PremiumPlan.query.filter_by(active=True).order_by(PremiumPlan.price_minor).all(),
-                           subscription=sub, has_access=entitled(sub), state=subscription_label(sub), intervals=INTERVALS)
+                           subscription=sub, has_access=entitled(sub), state=subscription_label(sub), intervals=INTERVALS,
+                           trial_available=not account or (account.active and account.verified and not PremiumSubscription.query.filter_by(owner_id=account.id).first()))
+
+
+@premium_bp.post('/planos/<int:ident>/experimental')
+@limiter.limit('5 per hour')
+def claim_trial(ident):
+    from premium_resources import reader
+    from billing_models import BillingAccount
+    validate_csrf()
+    account = reader()
+    plan = PremiumPlan.query.filter_by(id=ident, active=True).first_or_404()
+    if not 1 <= plan.trial_days <= 30:
+        abort(404)
+    risk = db.session.get(BillingAccount, (account.id, True))
+    if risk and (risk.suspended or risk.risk_hold):
+        abort(403)
+    # The unique owner_id on the subscription is also the final concurrency guard.
+    # Existing subscribers (including expired offers) are never overwritten.
+    if PremiumSubscription.query.filter_by(owner_id=account.id).first():
+        abort(409, description='O período experimental destina-se a novas contas Premium.')
+    now = utcnow()
+    snapshot = {key: getattr(plan,key) for key in
+                ('name','tier','interval','currency','price_minor','benefits','course_limit')}
+    snapshot.update(trial=True, trial_days=plan.trial_days)
+    record = PremiumSubscription(owner_id=account.id,plan_id=plan.id,status='active',starts_at=now,
+        ends_at=now+timedelta(days=plan.trial_days),source='complimentary',
+        reason='Período experimental sem cobrança',plan_snapshot=snapshot)
+    try:
+        db.session.add(record)
+        db.session.flush()
+        db.session.add(PremiumAudit(actor='researcher:'+str(account.id), action='subscription.trial',
+            entity_id=record.id,detail={'owner_id':account.id,'plan_id':plan.id,'days':plan.trial_days}))
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        abort(409, description='Já existe um registo de subscrição para esta conta.')
+    return redirect(url_for('premium.member_dashboard'))
 
 
 @premium_bp.get('/biblioteca')
 def library():
     from premium_resources import PremiumResource, visible_clause
+    from internationalization import language
     account = researcher()
     sub = subscription_for(account)
+    edition = request.args.get('idioma', language())
+    if edition not in {'pt', 'en', 'all'}:
+        abort(400)
     kind = request.args.get('tipo', '')
     if kind and kind not in KINDS:
         abort(400)
@@ -83,9 +123,9 @@ def library():
     if len(search) > 120 or len(category) > 80:
         abort(400)
     categories = [value for (value,) in db.session.query(PremiumContent.category).filter(
-        PremiumContent.published.is_(True), visible_clause(), PremiumContent.category != '').distinct().order_by(PremiumContent.category).all()]
+        PremiumContent.published.is_(True), visible_clause(), edition_clause(edition), PremiumContent.category != '').distinct().order_by(PremiumContent.category).all()]
     query = PremiumContent.query.options(load_only(PremiumContent.id, PremiumContent.title, PremiumContent.kind,
-                                                   PremiumContent.summary, PremiumContent.category, PremiumContent.open_access_required)).filter_by(published=True).filter(visible_clause())
+                                                   PremiumContent.summary, PremiumContent.category, PremiumContent.open_access_required)).filter_by(published=True).filter(visible_clause(), edition_clause(edition))
     if kind:
         query = query.filter_by(kind=kind).filter(or_(
             ~db.exists(db.select(PremiumResource.content_id).where(PremiumResource.content_id==PremiumContent.id)),
@@ -110,10 +150,122 @@ def library():
     if not page.isascii() or not page.isdigit() or len(page) > 6 or int(page) < 1:
         abort(400)
     featured=db.exists(db.select(PremiumResource.content_id).where(PremiumResource.content_id==PremiumContent.id,PremiumResource.featured.is_(True)))
-    results = query.order_by(featured.desc(),PremiumContent.id.desc()).paginate(page=int(page), per_page=12, error_out=False)
+    sort = request.args.get('ordem', 'featured')
+    orders = {
+        'featured': (featured.desc(), PremiumContent.id.desc()),
+        'newest': (PremiumContent.id.desc(),),
+        'oldest': (PremiumContent.id.asc(),),
+        'title': (PremiumContent.title.asc(), PremiumContent.id.asc()),
+    }
+    if sort not in orders:
+        abort(400)
+    results = query.order_by(*orders[sort]).paginate(page=int(page), per_page=12, error_out=False)
     return render_template('premium/library.html', results=results, kinds=KINDS, kind=kind,
                            has_access=entitled(sub), search=search, category=category, categories=categories,
-                           resource_type=resource_type,file_format=file_format,formats=FORMATS)
+                           resource_type=resource_type,file_format=file_format,formats=FORMATS,sort=sort,edition=edition)
+
+
+def edition_clause(edition):
+    from premium_models import PremiumResource
+    # Legacy and shared resources remain visible; an explicitly Portuguese or
+    # English edition is excluded from the other language's default catalogue.
+    if edition == 'all':
+        return db.true()
+    opposite = 'en' if edition == 'pt' else 'pt'
+    return ~PremiumContent.id.in_(db.select(PremiumResource.content_id).where(
+        PremiumResource.metadata_fields['edition'].as_string() == opposite))
+
+
+def public_catalogue_query():
+    """Select only columns approved for anonymous catalogue presentation."""
+    from premium_resources import visible_clause
+    return PremiumContent.query.options(load_only(
+        PremiumContent.id, PremiumContent.title, PremiumContent.summary,
+        PremiumContent.kind, PremiumContent.category, PremiumContent.open_access_required
+    )).filter(PremiumContent.published.is_(True), visible_clause())
+
+
+@premium_bp.get('/catalogo/<int:ident>')
+def catalogue_detail(ident):
+    return render_catalogue(public_catalogue_query().filter_by(id=ident).first_or_404())
+
+
+@premium_admin_bp.get('/conteudos/<int:ident>/previsualizar')
+@premium_required('content')
+def preview_catalogue(ident):
+    return render_catalogue(db.get_or_404(PremiumContent,ident), preview=True)
+
+
+def render_catalogue(item, *, preview=False):
+    from premium_models import PremiumLesson, PremiumFile
+    from premium_resources import TYPES, detail
+    from premium_members import can_access
+    from internationalization import language
+    ident = item.id
+    resource = detail(item)
+    # No private lesson body, assessment, file IDs, external media or resource body
+    # is passed to the public template. Demonstration is explicitly public copy.
+    fields = ('subtitle', 'author', 'instructor', 'science_area', 'language',
+              'objectives', 'requirements', 'difficulty', 'duration_hours', 'public_demo',
+              'edition', 'public_demo_title', 'public_demo_url', 'assessment_pass_percent')
+    metadata = {key: resource.metadata_fields.get(key) for key in fields}
+    if resource.instructor:
+        metadata['instructor'] = resource.instructor.name
+        metadata['instructor_affiliation'] = resource.instructor.affiliation
+        metadata['instructor_biography'] = resource.instructor.biography
+    programme = db.session.query(PremiumLesson.module, PremiumLesson.title).filter_by(
+        content_id=ident, published=True).order_by(PremiumLesson.position, PremiumLesson.id).all()
+    has_cover = db.session.query(PremiumFile.id).filter_by(
+        content_id=ident, role='cover', mime='image/jpeg').first() is not None
+    related = public_catalogue_query().filter(
+        PremiumContent.id != ident, PremiumContent.category == item.category, edition_clause(language())
+    ).order_by(PremiumContent.id.desc()).limit(3).all() if item.category and not preview else []
+    return render_template('premium/catalogue_detail.html',
+        entry=dict(id=item.id, title=item.title, summary=item.summary, category=item.category,
+                   kind=TYPES.get(resource.resource_type, KINDS[item.kind]),
+                   open_access=item.open_access_required),
+        metadata=metadata, programme=programme, has_cover=has_cover,
+        related=[dict(id=row.id, title=row.title) for row in related],
+        can_open=not preview and can_access(subscription_for(researcher()), item, resource), preview=preview)
+
+
+@premium_bp.get('/catalogo/<int:ident>/demonstracao')
+def catalogue_demo(ident):
+    from premium_resources import detail
+    item = public_catalogue_query().filter_by(id=ident).first_or_404()
+    metadata = detail(item).metadata_fields
+    text = metadata.get('public_demo', '')
+    video = metadata.get('public_demo_url', '')
+    if not text and not video:
+        abort(404)
+    return render_template('premium/catalogue_demo.html',
+        entry=dict(id=item.id,title=item.title), demo_title=metadata.get('public_demo_title') or '',
+        demo_text=text, demo_url=video)
+
+
+@premium_admin_bp.get('/conteudos/<int:ident>/previsualizar/capa.jpg')
+@premium_required('content')
+def preview_cover(ident):
+    db.get_or_404(PremiumContent,ident)
+    return catalogue_cover_response(ident)
+
+
+@premium_bp.get('/catalogo/<int:ident>/figuras/capa.jpg')
+def catalogue_cover(ident):
+    public_catalogue_query().filter_by(id=ident).first_or_404()
+    return catalogue_cover_response(ident)
+
+
+def catalogue_cover_response(ident):
+    from io import BytesIO
+    from flask import send_file
+    from premium_models import PremiumFile
+    # Covers are editorially designated public JPEGs. Attachments, videos and
+    # documents remain accessible exclusively through the existing protected routes.
+    row = PremiumFile.query.filter_by(content_id=ident, role='cover', mime='image/jpeg').first_or_404()
+    response = send_file(BytesIO(row.payload), mimetype='image/jpeg', max_age=0)
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 @premium_bp.get('/conteudos/<int:ident>')
@@ -236,6 +388,10 @@ def plan(ident):
                 raise ValueError('Não repita benefícios.')
             values = dict(tier=request.form.get('tier', record.tier if record else 'legacy'), benefits=benefits, name=name, interval=interval, currency=currency, price_minor=int(amount * 100),
                           active=active, description=text_field('description', 2000, 0))
+            if 'trial_days' in request.form:
+                from premium_resources import integer
+                raw_days = request.form.get('trial_days','').strip()
+                values['trial_days'] = integer(raw_days,0,30) if raw_days else 0
             if 'course_limit' in request.form:
                 from premium_resources import integer
                 raw_limit=request.form.get('course_limit','').strip()
@@ -269,6 +425,37 @@ def plan(ident):
             record=db.session.get(PremiumPlan,ident) if ident else None
             error = str(exc) if isinstance(exc, ValueError) else 'Preço inválido.'
     return render_template('admin/premium_plan.html', item=record, error=error, intervals=INTERVALS), 400 if error else 200
+
+
+@premium_admin_bp.route('/formadores', methods=['GET', 'POST'])
+@premium_required('content')
+@limiter.limit('60 per hour', methods=['POST'])
+def instructors():
+    from premium_models import PremiumInstructor
+    from premium_resources import integer
+    from request_values import pagination_page
+    error = None
+    if request.method == 'POST':
+        validate_csrf()
+        try:
+            ident = request.form.get('id')
+            record = db.get_or_404(PremiumInstructor, integer(ident)) if ident else PremiumInstructor()
+            if ident:
+                check_version(record)
+            record.name = text_field('name', 180)
+            record.affiliation = text_field('affiliation', 180, 0)
+            record.biography = text_field('biography', 4000, 0)
+            record.active = request.form.get('active') == 'on'
+            db.session.add(record)
+            audit('instructor.save', record, {'name': record.name, 'active': record.active})
+            commit()
+            return redirect(url_for('premium_admin.instructors'))
+        except ValueError as exc:
+            db.session.rollback()
+            error = str(exc)
+    rows = PremiumInstructor.query.order_by(PremiumInstructor.name, PremiumInstructor.id).paginate(
+        page=pagination_page(), per_page=20, error_out=False)
+    return render_template('admin/premium_instructors.html', rows=rows, error=error), 400 if error else 200
 
 
 @premium_admin_bp.route('/conteudos/novo', methods=['GET', 'POST'], defaults={'ident': None})
@@ -306,7 +493,7 @@ def edit_content(ident):
             record=db.session.get(PremiumContent,ident) if ident else None
             error = str(exc)
     from premium_resources import detail, TYPES, STATES
-    from premium_models import PremiumFile,PremiumEvent,PremiumCollectionItem,PremiumCategory
+    from premium_models import PremiumFile,PremiumEvent,PremiumCollectionItem,PremiumCategory,PremiumInstructor
     collection_positions={r.content_id:r.position for r in PremiumCollectionItem.query.filter_by(collection_id=ident)} if ident else {}
     collection_choices=PremiumContent.query.options(load_only(PremiumContent.id,PremiumContent.title,PremiumContent.kind)).filter(PremiumContent.id!=ident).order_by(PremiumContent.id.desc()).limit(200).all()
     if collection_positions:
@@ -318,7 +505,8 @@ def edit_content(ident):
         event=db.session.get(PremiumEvent,ident) if ident else None,
         collection_ids=','.join(str(r.content_id) for r in PremiumCollectionItem.query.filter_by(collection_id=ident).order_by(PremiumCollectionItem.position)) if ident else '',
         collection_choices=collection_choices,collection_positions=collection_positions,
-        available_plans=PremiumPlan.query.order_by(PremiumPlan.id).all(),categories=PremiumCategory.query.order_by(PremiumCategory.name).all()), 400 if error else 200
+        available_plans=PremiumPlan.query.order_by(PremiumPlan.id).all(),categories=PremiumCategory.query.order_by(PremiumCategory.name).all(),
+        instructors=PremiumInstructor.query.order_by(PremiumInstructor.name).all()), 400 if error else 200
 
 
 def utc_date(name):

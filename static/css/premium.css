@@ -292,3 +292,7 @@
 .premium-shell :is(.premium-card,.premium-member-form) {min-width:0;overflow-wrap:anywhere}
 .dark .premium-member-form :is(input,select,textarea),[data-theme="dark"] .premium-member-form :is(input,select,textarea) {background:#17202e;color:#e2e8f0;border-color:#64748b}
 @media(max-width:480px){.premium-member-actions {display:grid}.premium-member-actions a {text-align:center}.premium-member-heading {align-items:flex-start}}
+
+/* Public resource presentation: retain the portal's theme and layout. */
+.premium-catalogue-cover { display:block; max-width:100%; width:min(100%, 640px); height:auto; border-radius:12px; margin:1rem 0; }
+.premium-catalogue-copy { white-space:pre-wrap; overflow-wrap:anywhere; }

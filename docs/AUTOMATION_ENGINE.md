@@ -29,7 +29,7 @@ Os relatórios guardam até 200 observações com gravidade, referência, recome
 ## Instalação e rollback
 
 1. Construa a imagem do commit aprovado e ensaie numa base isolada. Faça backup recuperável antes da implantação.
-2. Com o ambiente da nova imagem e o DATABASE_URL correcto, execute `python -m alembic upgrade head`. Confirme `20261127_23` com `python -m alembic current`. A migração é aditiva.
+2. Com o ambiente da nova imagem e o DATABASE_URL correcto, execute `python -m alembic upgrade head`. Confirme a revisão corrente indicada no README com `python -m alembic current`. A migração é aditiva.
 3. Configure uma tarefa periódica no Coolify (por exemplo, a cada minuto) no serviço da aplicação ou num worker da mesma imagem, sem privilégios adicionais. O comando termina após processar uma execução.
    ```sh
    BOOTSTRAP_ON_STARTUP=false SUSSURROS_AUTOMATION_WORKER=true python -m flask --app app automation-tick

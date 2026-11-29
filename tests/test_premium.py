@@ -65,6 +65,26 @@ class PremiumTests(unittest.TestCase):
     def path(self):
         return f'/premium/conteudos/{self.item.id}'
 
+    def test_configured_trial_is_single_use_and_never_creates_payment(self):
+        from billing_models import BillingOrder
+        self.plan.trial_days=7;db.session.commit()
+        payment_count=BillingOrder.query.filter_by(owner_id=self.account.id).count()
+        self.login()
+        with self.client.session_transaction() as session:
+            session['csrf_token']='premium-csrf'
+        path=f'/premium/planos/{self.plan.id}/experimental'
+        self.assertEqual(self.client.post(path,data={'csrf_token':'premium-csrf'}).status_code,302)
+        trial=PremiumSubscription.query.filter_by(owner_id=self.account.id).one()
+        self.assertEqual(trial.source,'complimentary')
+        self.assertTrue(trial.plan_snapshot['trial'])
+        self.assertEqual(trial.ends_at-trial.starts_at,timedelta(days=7))
+        self.assertEqual(BillingOrder.query.filter_by(owner_id=self.account.id).count(),payment_count)
+        self.assertEqual(self.client.post(path,data={'csrf_token':'premium-csrf'}).status_code,409)
+        trial.ends_at=utcnow()-timedelta(minutes=1)
+        trial.starts_at=trial.ends_at-timedelta(days=7)
+        db.session.commit()
+        self.assertEqual(self.client.get(self.path()).status_code,403)
+
     def test_public_pages_never_return_exclusive_body(self):
         for path in ['/premium', '/premium/', '/premium/biblioteca', self.path()]:
             response = self.client.get(path)
@@ -289,7 +309,7 @@ class PremiumMigrationTests(unittest.TestCase):
                     self.assertEqual([c['name'] for c in before_columns],[c['name'] for c in inspect(connection).get_columns('article')])
                     self.assertEqual(connection.scalar(text('SELECT count(*) FROM premium_plan')),6)
                     self.assertEqual(connection.scalar(text('SELECT count(*) FROM premium_plan WHERE active')),0)
-                    self.assertEqual(connection.scalar(text('SELECT version_num FROM alembic_version')),'20261127_23')
+                    self.assertEqual(connection.scalar(text('SELECT version_num FROM alembic_version')),'20261128_24')
                     for table in ['premium_content','premium_subscription','premium_audit']:
                         self.assertIn(table,inspect(connection).get_table_names())
                 engine.dispose()

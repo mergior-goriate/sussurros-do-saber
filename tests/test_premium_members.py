@@ -93,7 +93,7 @@ class MemberTests(unittest.TestCase):
         self.assertEqual(self.client.get('/premium/painel').status_code,200)
         self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code,403)
 
-    def test_grace_allows_only_previous_resources_and_does_not_extend_itself(self):
+    def test_expiry_revokes_access_even_to_previous_resources(self):
         sub=self.grant(source='billing');self.login();self.csrf()
         resource=self.make_resource(kind='course')
         self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code,200)
@@ -103,8 +103,8 @@ class MemberTests(unittest.TestCase):
         expiry=utcnow()+timedelta(seconds=1);sub.ends_at=expiry;db.session.commit()
         after=expiry+timedelta(days=1)
         with patch('premium_members.utcnow',return_value=after),patch('premium.utcnow',return_value=after):
-            self.assertTrue(in_grace(sub))
-            self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code,200)
+            self.assertFalse(in_grace(sub))
+            self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code,403)
             self.assertEqual(self.client.post(f'/premium/cursos/{self.item.id}/inscricao',data={'csrf_token':'premium-csrf'}).status_code,403)
             other=PremiumContent(title='Outro curso',summary='Público',kind='course',published=True,body='NOVA MATÉRIA')
             db.session.add(other);db.session.commit()
@@ -224,7 +224,7 @@ class MemberTests(unittest.TestCase):
             count=StaffNotice.query.filter_by(researcher_id=self.account.id).count()
             process_membership_notices();db.session.commit()
             self.assertEqual(StaffNotice.query.filter_by(researcher_id=self.account.id).count(),count)
-            self.assertTrue(any('tolerância' in n.subject for n in StaffNotice.query.filter_by(researcher_id=self.account.id)))
+            self.assertTrue(any('expirada' in n.subject for n in StaffNotice.query.filter_by(researcher_id=self.account.id)))
         self.assertEqual(sub.ends_at,before)
 
 
@@ -240,6 +240,7 @@ class CommercialMigrationTests(unittest.TestCase):
             connection.exec_driver_sql("INSERT INTO premium_plan VALUES (1,'Contrato anterior','monthly',12345,'MZN','Original','[\"Benefício anterior\"]',1,7)")
             connection.exec_driver_sql("INSERT INTO premium_progress VALUES (1,1,'2026-10-01 10:00:00')")
             upgrade_commercial_schema(connection);upgrade_commercial_schema(connection)
+            self.assertEqual(connection.scalar(text('SELECT trial_days FROM premium_plan WHERE id=1')),0)
             self.assertEqual(connection.execute(text('SELECT name,price_minor,version,tier FROM premium_plan WHERE id=1')).one(),('Contrato anterior',12345,7,'legacy'))
             self.assertEqual(connection.scalar(text("SELECT count(*) FROM premium_plan WHERE tier IN ('pro','max') AND active=0 AND price_minor=0")),4)
             self.assertEqual(connection.scalar(text('SELECT count(*) FROM premium_access_history')),1)

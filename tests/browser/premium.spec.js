@@ -27,9 +27,21 @@ for(const width of [320,768,1440]){
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Formato',{exact:true})).toBeFocused();
   await page.keyboard.press('Tab');
+  const edition=page.getByLabel('Idioma da edição',{exact:true});
+  await expect(edition).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(edition).toHaveValue('all');
+  await page.keyboard.press('Tab');
+  const sort=page.getByLabel('Ordenar por',{exact:true});
+  await expect(sort).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(sort).toHaveValue('newest');
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('button',{name:'Filtrar',exact:true})).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(url=>url.pathname==='/premium/biblioteca' && url.searchParams.get('tipo')==='course');
+  await expect(page).toHaveURL(url=>url.pathname==='/premium/biblioteca' && url.searchParams.get('tipo')==='course' && url.searchParams.get('idioma')==='all' && url.searchParams.get('ordem')==='newest');
+  await expect(edition).toHaveValue('all');
+  await expect(sort).toHaveValue('newest');
   for(const dark of [false,true]){
    await page.evaluate(dark=>document.documentElement.classList.toggle('dark',dark),dark);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();

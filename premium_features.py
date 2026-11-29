@@ -17,7 +17,7 @@ from models import db, utcnow, AdminUser
 from submission_models import Researcher
 from premium_models import (PremiumContent, PremiumResource, PremiumFile, PremiumLesson, PremiumProgress,
     PremiumEvent, PremiumRegistration, PremiumCollectionItem, PremiumCertificate, PremiumSetting,
-    PremiumStaff, PremiumPlanTerms, PremiumPlan, PremiumSubscription, PremiumUsage, PremiumCategory)
+    PremiumStaff, PremiumPlanTerms, PremiumPlan, PremiumSubscription, PremiumUsage, PremiumCategory, PremiumEnrollment)
 from premium_access import required, can, PERMISSIONS
 from premium_resources import (detail, require_access, reader, record_usage, integer, epub_chapters,
                                TYPES, STATES, local_input, visible_clause)
@@ -50,12 +50,19 @@ def progress_for(account, item):
     return row
 
 
+def assessment_threshold(resource):
+    value = resource.metadata_fields.get('assessment_pass_percent', 100)
+    return value if type(value) is int and 1 <= value <= 100 else 100
+
+
 def completion(item, account):
     lessons=PremiumLesson.query.filter_by(content_id=item.id,published=True).order_by(PremiumLesson.position,PremiumLesson.id).all()
     progress=db.session.get(PremiumProgress,(account.id,item.id))
     results=progress.results if progress else {}
+    threshold = assessment_threshold(detail(item))
     completed=[lesson.id for lesson in lessons if results.get(str(lesson.id),{}).get('version')==lesson.version
-               and results[str(lesson.id)].get('passed') is True]
+               and results[str(lesson.id)].get('passed') is True
+               and (not lesson.questions or results[str(lesson.id)].get('threshold',100)==threshold)]
     return lessons,completed
 
 
@@ -108,7 +115,7 @@ def install_features(public, admin):
             response.headers['Content-Security-Policy']=("default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'self'; "
                 "frame-ancestors 'self'; form-action 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
                 "font-src 'self' https://fonts.gstatic.com; script-src 'self' 'nonce-"+nonce+"'; connect-src 'self'; media-src 'self'")
-        if request.endpoint and request.endpoint.startswith('premium.') and request.endpoint not in {'premium.index','premium.library','premium.conditions'}:
+        if request.endpoint and request.endpoint.startswith('premium.') and request.endpoint not in {'premium.index','premium.library','premium.conditions','premium.catalogue_detail'}:
             response.headers['X-Robots-Tag']='noindex, nofollow, noarchive'
         return response
 
@@ -406,7 +413,6 @@ def install_features(public, admin):
             from premium import subscription_for
             from premium_members import enrollment_for
             if not item.open_access_required:
-                from premium_models import PremiumEnrollment
                 sub=subscription_for(account)
                 if sub and sub.plan.tier in {'pro','max'} and not db.session.get(PremiumEnrollment,(account.id,item.id)):
                     abort(403,description='Inscreva-se no curso antes de iniciar as aulas.')
@@ -418,16 +424,23 @@ def install_features(public, admin):
             correct=0
             for n,question in enumerate(row.questions):
                 if request.form.get('answer_'+str(n))==str(question['answer']):correct+=1
-            passed=not row.questions or correct==len(row.questions)
-            progress.results={**progress.results,str(row.id):{'version':row.version,'passed':passed,'score':correct,'total':len(row.questions)}}
+            threshold = assessment_threshold(resource)
+            passed = not row.questions or correct * 100 >= threshold * len(row.questions)
+            progress.results={**progress.results,str(row.id):{'version':row.version,'passed':passed,'score':correct,'total':len(row.questions),'threshold':threshold}}
             progress.updated_at=utcnow();record_usage(item,'lesson_completed' if passed else 'assessment_attempt')
+            if passed and resource.resource_type == 'course':
+                all_lessons, completed_lessons = completion(item, account)
+                enrollment = db.session.get(PremiumEnrollment, (account.id,item.id))
+                if (enrollment and enrollment.state == 'active' and all_lessons
+                        and len(all_lessons) == len(completed_lessons)):
+                    enrollment.state = 'completed'
             notify(account.id,'learning','Aula concluída' if passed else 'Avaliação registada',row.title,
                 f'lesson:{row.id}:{row.version}:{account.id}:{passed}')
             try:db.session.commit()
             except (StaleDataError,IntegrityError):db.session.rollback();abort(409)
             feedback='Aula concluída.' if passed else 'Reveja a aula e tente novamente. Respostas certas: '+str(correct)+' de '+str(len(row.questions))+'.'
         record_usage(item,'lesson_view');db.session.commit()
-        return render_template('premium/lesson.html',item=item,lesson=row,progress=progress,feedback=feedback)
+        return render_template('premium/lesson.html',item=item,lesson=row,progress=progress,feedback=feedback,threshold=assessment_threshold(resource))
 
     @public.post('/conteudos/<int:ident>/certificado')
     def certificate(ident):
@@ -435,32 +448,45 @@ def install_features(public, admin):
         lessons,completed=completion(item,account)
         if resource.resource_type!='course' or not resource.certificate_enabled or not lessons or len(completed)!=len(lessons):abort(403)
         certificate=PremiumCertificate.query.filter_by(owner_id=account.id,content_id=ident,content_version=item.version).first()
-        from premium_models import PremiumEnrollment
+        if certificate and certificate.snapshot.get('revoked_at'):
+            abort(410, description='Este certificado foi invalidado pela administração.')
         enrollment=db.session.get(PremiumEnrollment,(account.id,ident))
         if enrollment:enrollment.state='completed'
         if not certificate:
             certificate=PremiumCertificate(id=secrets.token_hex(16),owner_id=account.id,content_id=ident,content_version=item.version,
-                snapshot={'name':account.name,'title':item.title,'instructor':resource.metadata_fields.get('instructor',''),'lessons':len(lessons)})
+                snapshot={'name':account.name,'title':item.title,'instructor':resource.instructor.name if resource.instructor else resource.metadata_fields.get('instructor',''),'lessons':len(lessons),'duration_hours':resource.metadata_fields.get('duration_hours')})
             db.session.add(certificate)
             notify(account.id,'learning','Certificado disponível',item.title,f'certificate:{ident}:{item.version}:{account.id}')
-            try:db.session.commit()
-            except IntegrityError:db.session.rollback();abort(409)
+        try:db.session.commit()
+        except (IntegrityError, StaleDataError):db.session.rollback();abort(409)
         return redirect(url_for('premium.certificate_download',token=certificate.id))
 
     @public.get('/certificados/<token>.pdf')
     def certificate_download(token):
         account=reader()
         certificate=PremiumCertificate.query.filter_by(id=token,owner_id=account.id).first_or_404()
+        if certificate.snapshot.get('revoked_at'):
+            abort(410, description='Este certificado foi invalidado pela administração.')
         from app import SITE_URL
         from reportlab.platypus import SimpleDocTemplate,Paragraph,Spacer
         from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.graphics.barcode.qr import QrCodeWidget
+        from reportlab.graphics.shapes import Drawing
+        verification_url = SITE_URL.rstrip('/') + url_for('premium.verify_certificate',token=certificate.id)
+        qr = QrCodeWidget(verification_url)
+        x0, y0, x1, y1 = qr.getBounds()
+        scale = 110 / max(x1-x0, y1-y0)
+        drawing = Drawing(110, 110, transform=[scale,0,0,scale,-x0*scale,-y0*scale])
+        drawing.add(qr)
+        hours = certificate.snapshot.get('duration_hours')
+        workload = ('Carga horária: ' + str(hours) + ' h. ') if type(hours) is int and hours > 0 else ''
         output=io.BytesIO();styles=getSampleStyleSheet()
         doc=SimpleDocTemplate(output)
         doc.build([Paragraph('Sussurros do Saber',styles['Title']),Spacer(1,30),Paragraph('Certificado de conclusão',styles['Heading1']),
             Paragraph(escape(certificate.snapshot['name']),styles['Heading2']),Paragraph('Concluiu o percurso educativo '+escape(certificate.snapshot['title'])+'.',styles['BodyText']),
-            Paragraph('Aulas concluídas: '+str(certificate.snapshot['lessons'])+'. Este documento certifica a conclusão do percurso na plataforma; não atribui um grau académico.',styles['BodyText']),
+            Paragraph(workload+'Aulas concluídas: '+str(certificate.snapshot['lessons'])+'. Este documento certifica a conclusão do percurso na plataforma; não atribui um grau académico.',styles['BodyText']),
             Spacer(1,30),Paragraph('Emitido em '+certificate.issued_at.strftime('%d/%m/%Y')+' · Referência '+certificate.id,styles['BodyText']),
-            Paragraph('Verificar autenticidade: '+escape(SITE_URL.rstrip('/')+url_for('premium.verify_certificate',token=certificate.id)),styles['BodyText'])])
+            Paragraph('Verificar autenticidade: '+escape(verification_url),styles['BodyText']),Spacer(1,12),drawing])
         output.seek(0)
         return send_file(output,mimetype='application/pdf',as_attachment=True,download_name='certificado.pdf',max_age=0)
 
@@ -513,6 +539,40 @@ def install_features(public, admin):
             row.state=request.form['state'];audit('event.participant',item,{'owner':owner,'state':row.state});commit()
         return render_template('admin/premium_participants.html',item=item,rows=rows_page(PremiumRegistration.query.filter_by(content_id=ident).order_by(PremiumRegistration.created_at.desc())))
 
+    @admin.get('/certificados')
+    @required('members')
+    def certificates():
+        search = request.args.get('q', '').strip()
+        if len(search) > 120:
+            abort(400)
+        query = PremiumCertificate.query
+        if search:
+            query = query.filter(or_(
+                PremiumCertificate.id.icontains(search, autoescape=True),
+                PremiumCertificate.snapshot['name'].as_string().icontains(search, autoescape=True),
+                PremiumCertificate.snapshot['title'].as_string().icontains(search, autoescape=True)))
+        return render_template('admin/premium_certificates.html', rows=rows_page(
+            query.order_by(PremiumCertificate.issued_at.desc(), PremiumCertificate.id)), search=search)
+
+    @admin.post('/certificados/<token>/invalidar')
+    @required('members')
+    def revoke_certificate(token):
+        from premium import audit, commit
+        validate_csrf()
+        reason = request.form.get('reason', '').strip()
+        if not 10 <= len(reason) <= 1000:
+            abort(400, description='Indique a fundamentação da invalidação (10–1000 caracteres).')
+        row = db.session.execute(select(PremiumCertificate).where(
+            PremiumCertificate.id == token).with_for_update()).scalar_one_or_none()
+        if not row:
+            abort(404)
+        if not row.snapshot.get('revoked_at'):
+            row.snapshot = {**row.snapshot, 'revoked_at': utcnow().isoformat(), 'revocation_reason': reason}
+            item = db.get_or_404(PremiumContent, row.content_id)
+            audit('certificate.revoke', item, {'certificate_id': row.id, 'reason': reason})
+            commit()
+        return redirect(url_for('premium_admin.certificates'))
+
     @admin.get('/relatorios')
     @required('reports')
     def reports():
@@ -526,11 +586,34 @@ def install_features(public, admin):
         counts=query.with_entities(PremiumUsage.action,func.count(PremiumUsage.id)).group_by(PremiumUsage.action).all()
         popular=query.join(PremiumContent,PremiumContent.id==PremiumUsage.content_id).with_entities(
             PremiumContent.title,func.count(PremiumUsage.id)).group_by(PremiumContent.id,PremiumContent.title).order_by(func.count(PremiumUsage.id).desc()).limit(20).all()
+        now = utcnow()
+        active = PremiumSubscription.query.filter(PremiumSubscription.status == 'active',
+            PremiumSubscription.starts_at <= now, PremiumSubscription.ends_at > now).count()
+        expired = PremiumSubscription.query.filter(PremiumSubscription.status == 'active',
+            PremiumSubscription.ends_at <= now).count()
+        courses = PremiumContent.query.filter(PremiumContent.published.is_(True), visible_clause(),
+            PremiumContent.kind == 'course', or_(
+                ~db.exists(db.select(PremiumResource.content_id).where(PremiumResource.content_id == PremiumContent.id)),
+                PremiumContent.id.in_(db.select(PremiumResource.content_id).where(PremiumResource.resource_type == 'course'))
+            )).count()
+        enrollments = PremiumEnrollment.query
+        if start:
+            enrollments = enrollments.filter(PremiumEnrollment.enrolled_at >= datetime.strptime(start, '%Y-%m-%d'))
+        if end:
+            enrollments = enrollments.filter(PremiumEnrollment.enrolled_at < datetime.strptime(end, '%Y-%m-%d') + timedelta(days=1))
+        enrolled = enrollments.count()
+        completed = enrollments.filter(PremiumEnrollment.state == 'completed').count()
+        indicators = [('Subscrições activas (estado actual)', active), ('Subscrições expiradas (estado actual)', expired),
+                      ('Cursos publicados (estado actual)', courses), ('Inscrições no período', enrolled),
+                      ('Inscrições concluídas', completed), ('Taxa de conclusão', f'{completed / enrolled * 100:.1f}%' if enrolled else '—')]
         if request.args.get('export')=='csv':
             output=io.StringIO();writer=csv.writer(output);writer.writerow(['Recurso','Interacções registadas'])
             for title,count in popular:writer.writerow([csv_safe_cell(title),count])
+            writer.writerow([])
+            writer.writerow(['Indicador','Valor'])
+            writer.writerows(indicators)
             return current_app.response_class(output.getvalue(),mimetype='text/csv',headers={'Content-Disposition':'attachment; filename=premium-utilizacao.csv'})
-        return render_template('admin/premium_reports.html',counts=counts,popular=popular,start=start,end=end)
+        return render_template('admin/premium_reports.html',counts=counts,popular=popular,start=start,end=end,indicators=indicators)
 
     @admin.cli.command('processar')
     @click.option('--limit',default=100,type=click.IntRange(1,500))

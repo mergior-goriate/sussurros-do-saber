@@ -52,6 +52,14 @@ def listing_parameters():
         return news_listing_values()
     if request.endpoint == 'videos.index':
         return video_listing_values()
+    if request.endpoint == 'premium.library':
+        from request_values import pagination_page
+        values = {key: request.args.get(key, '').strip() for key in ('q','tipo','categoria','recurso','formato','ordem','idioma')}
+        values = {key: value for key, value in values.items() if value}
+        page = pagination_page()
+        if page > 1:
+            values['page'] = page
+        return values
     if request.endpoint != 'articles':
         return {}
     from request_values import pagination_page

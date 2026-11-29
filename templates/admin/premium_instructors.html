@@ -1,0 +1,15 @@
+{% extends 'admin/premium_base.html' %}{% block premium_heading %}Formadores{% endblock %}
+{% macro instructor_form(row=none) %}
+<form method="post" class="premium-admin-form"><input name="csrf_token" type="hidden" value="{{ csrf_token() }}">
+{% if row %}<input name="id" type="hidden" value="{{ row.id }}"><input name="version" type="hidden" value="{{ row.version }}">{% endif %}
+<label>Nome<input name="name" maxlength="180" required value="{{ row.name if row else '' }}"></label>
+<label>Instituição ou afiliação<input name="affiliation" maxlength="180" value="{{ row.affiliation if row else '' }}"></label>
+<label>Biografia pública<textarea name="biography" maxlength="4000" rows="4">{{ row.biography if row else '' }}</textarea></label>
+<label class="premium-admin-check"><input type="checkbox" name="active" {{ 'checked' if not row or row.active else '' }}>Activo para novas atribuições</label>
+<button class="admin-primary">Guardar formador</button></form>{% endmacro %}
+{% block premium_admin_content %}
+<p>Associe formadores aos recursos no editor. Arquivar um formador impede novas atribuições, sem apagar os registos históricos dos cursos.</p>
+<section class="premium-admin-card"><h2>Adicionar formador</h2>{{ instructor_form() }}</section>
+{% for row in rows.items %}<details class="premium-admin-card"><summary>{{ row.name }} · {{ 'Activo' if row.active else 'Arquivado' }}</summary>{{ instructor_form(row) }}</details>{% else %}<p>Não existem formadores registados.</p>{% endfor %}
+<nav class="premium-admin-nav" aria-label="Páginas de formadores">{% if rows.has_prev %}<a href="{{ url_for('premium_admin.instructors',page=rows.prev_num) }}">Anterior</a>{% endif %}{% if rows.has_next %}<a href="{{ url_for('premium_admin.instructors',page=rows.next_num) }}">Seguinte</a>{% endif %}</nav>
+{% endblock %}

@@ -17,7 +17,7 @@ from app import app
 from models import db, utcnow, AdminUser
 from premium_models import (PremiumContent, PremiumResource, PremiumFile, PremiumLesson, PremiumProgress,
     PremiumEvent, PremiumRegistration, PremiumCertificate, PremiumCollectionItem, PremiumSetting,
-    PremiumStaff, PremiumPlanTerms, PremiumCategory, PremiumUsage, PremiumPlan)
+    PremiumStaff, PremiumPlanTerms, PremiumCategory, PremiumUsage, PremiumPlan, PremiumEnrollment, PremiumInstructor)
 from premium_features import process_publications, completion
 from premium_resources import epub_chapters, save_file
 from premium_schema import upgrade_learning_schema
@@ -25,7 +25,7 @@ from premium_settings import notify
 from governance_models import StaffNotice
 
 MODELS=(PremiumUsage,PremiumCertificate,PremiumRegistration,PremiumProgress,PremiumCollectionItem,
-        PremiumLesson,PremiumFile,PremiumEvent,PremiumResource,PremiumPlanTerms,PremiumStaff,PremiumSetting,PremiumCategory)
+        PremiumLesson,PremiumFile,PremiumEvent,PremiumResource,PremiumInstructor,PremiumPlanTerms,PremiumStaff,PremiumSetting,PremiumCategory)
 
 
 def pdf_bytes(named=False):
@@ -79,6 +79,75 @@ class PremiumLearningTests(unittest.TestCase):
 
     def csrf(self):
         with self.client.session_transaction() as session:session['csrf_token']='premium-csrf'
+
+    def test_public_catalogue_programme_and_demo_are_separate_from_private_learning(self):
+        resource = self.make_resource('course', metadata_fields={
+            'public_demo': 'Demonstração editorial gratuita', 'requirements': 'Conhecimentos básicos',
+            'duration_hours': 12, 'rights_confirmed': True})
+        db.session.add_all([
+            PremiumLesson(content_id=self.item.id, module='Módulo 1', title='Aula pública (título)',
+                          body='Corpo exclusivo de aprendizagem', published=True),
+            PremiumLesson(content_id=self.item.id, title='Aula em rascunho', published=False)])
+        db.session.commit()
+        path = f'/premium/catalogo/{self.item.id}'
+        response = self.client.get(path)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('Demonstração editorial gratuita', response.text)
+        self.assertIn('Aula pública (título)', response.text)
+        self.assertNotIn('Aula em rascunho', response.text)
+        self.assertNotIn('Corpo exclusivo de aprendizagem', response.text)
+        self.assertNotIn('SEGREDO-PREMIUM', response.text)
+        self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code, 403)
+        self.assertEqual(self.client.get('/premium/biblioteca?ordem=title').status_code, 200)
+        self.assertEqual(self.client.get('/premium/biblioteca?ordem=invalid').status_code, 400)
+        resource.state = 'archived'
+        db.session.commit()
+        self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_edition_filters_demo_and_editor_preview(self):
+        resource = self.make_resource('course',metadata_fields={
+            'edition':'en','public_demo':'Public sample lesson','public_demo_title':'Introductory lesson'})
+        path=f'/premium/catalogo/{self.item.id}'
+        self.assertNotIn(self.item.title,self.client.get('/premium/biblioteca').text)
+        self.assertIn(self.item.title,self.client.get('/premium/biblioteca?idioma=all').text)
+        self.assertIn('Public sample lesson',self.client.get(path+'/demonstracao').text)
+        self.assertNotIn('SEGREDO-PREMIUM',self.client.get(path+'/demonstracao').text)
+        resource.state='draft';db.session.commit()
+        self.assertEqual(self.client.get(path+'/demonstracao').status_code,404)
+        preview=f'/admin/premium/conteudos/{self.item.id}/previsualizar'
+        self.assertIn(self.client.get(preview).status_code,(302,403))
+        self.admin()
+        self.assertEqual(self.client.get(preview).status_code,200)
+        self.assertIn('Public sample lesson',self.client.get(preview).text)
+
+    def test_instructor_directory_association_and_public_profile(self):
+        self.admin()
+        r = self.client.post('/admin/premium/formadores', data={
+            'csrf_token':'premium-csrf','name':'Formador de teste','affiliation':'Instituição de teste',
+            'biography':'Biografia pública de teste','active':'on'})
+        self.assertEqual(r.status_code,302,r.text)
+        instructor = PremiumInstructor.query.one()
+        r = self.client.post(f'/admin/premium/conteudos/{self.item.id}',data=self.form(
+            resource_type='course',instructor_id=str(instructor.id),assessment_pass_percent='75'))
+        self.assertEqual(r.status_code,302,r.text)
+        resource = db.session.get(PremiumResource,self.item.id)
+        self.assertEqual(resource.instructor_id,instructor.id)
+        self.assertEqual(resource.metadata_fields['assessment_pass_percent'],75)
+        self.assertIn('Biografia pública de teste',self.client.get(f'/premium/catalogo/{self.item.id}').text)
+
+    def test_member_workspace_lists_own_events_and_account_details(self):
+        self.grant();self.login();self.csrf()
+        self.make_resource('event')
+        self.item.kind='event';self.item.title='Evento inscrito de teste'
+        db.session.add(PremiumEvent(content_id=self.item.id,starts_at=utcnow()+timedelta(days=1),
+            ends_at=utcnow()+timedelta(days=2),meeting_url='https://example.test/reuniao-reservada'))
+        db.session.add(PremiumRegistration(content_id=self.item.id,owner_id=self.account.id))
+        db.session.commit()
+        dashboard=self.client.get('/premium/painel')
+        self.assertEqual(dashboard.status_code,200)
+        self.assertIn('Evento inscrito de teste',dashboard.text)
+        self.assertNotIn('reuniao-reservada',dashboard.text)
+        self.assertIn(self.account.email,self.client.get('/premium/conta').text)
 
     def test_admin_resource_editor_and_all_management_sections_render(self):
         self.admin()
@@ -203,6 +272,7 @@ class PremiumLearningTests(unittest.TestCase):
         form.update(progress_version=progress.version,answer_0='1')
         self.assertEqual(self.client.post(path,data=form).status_code,200)
         self.assertEqual(completion(self.item,self.account)[1],[lesson.id])
+        self.assertEqual(db.session.get(PremiumEnrollment,(self.account.id,self.item.id)).state,'completed')
         response=self.client.post(f'/premium/conteudos/{self.item.id}/certificado',data={'csrf_token':'premium-csrf'})
         self.assertEqual(response.status_code,302)
         self.assertEqual(self.client.get(response.location).mimetype,'application/pdf')
@@ -210,6 +280,29 @@ class PremiumLearningTests(unittest.TestCase):
         self.assertEqual(PremiumCertificate.query.count(),1)
         lesson.body='Versão nova';db.session.commit()
         self.assertEqual(completion(self.item,self.account)[1],[])
+
+    def test_certificate_invalidation_requires_staff_and_preserves_record(self):
+        self.make_resource('course')
+        cert = PremiumCertificate(id=secrets.token_hex(16), owner_id=self.account.id, content_id=self.item.id,
+            content_version=self.item.version, snapshot={'name':self.account.name,'title':self.item.title,'lessons':1})
+        db.session.add(cert);db.session.commit()
+        public = f'/premium/certificados/{cert.id}/verificar'
+        # Resolve the public URL using the route itself, rather than assuming a locale.
+        from flask import url_for
+        with app.test_request_context():
+            public = url_for('premium.verify_certificate', token=cert.id)
+        revoke = f'/admin/premium/certificados/{cert.id}/invalidar'
+        self.assertEqual(self.client.get(public).status_code,200)
+        self.assertNotIn(self.account.name,self.client.get(public).text)
+        self.login(); self.csrf()
+        self.assertIn(self.client.post(revoke,data={'csrf_token':'premium-csrf','reason':'Correcção editorial documentada'}).status_code,(302,403))
+        self.assertFalse(cert.snapshot.get('revoked_at'))
+        self.admin()
+        self.assertEqual(self.client.get('/admin/premium/certificados').status_code,200)
+        response=self.client.post(revoke,data={'csrf_token':'premium-csrf','reason':'Correcção editorial documentada'})
+        self.assertEqual(response.status_code,302)
+        self.assertEqual(self.client.get(public).status_code,410)
+        self.assertEqual(PremiumCertificate.query.count(),1)
 
     def test_lesson_editor_accepts_normal_fields_and_no_code_is_required(self):
         self.make_resource('course');self.admin()
@@ -389,4 +482,5 @@ class PremiumLearningMigrationTests(unittest.TestCase):
             connection.execute(text("INSERT INTO premium_content VALUES (7,'Texto preservado')"))
             upgrade_learning_schema(connection);upgrade_learning_schema(connection)
             self.assertEqual(connection.execute(text('SELECT body FROM premium_content')).scalar(),'Texto preservado')
-            self.assertTrue({'premium_resource','premium_file','premium_lesson','premium_event','premium_staff'}.issubset(inspect(connection).get_table_names()))
+            self.assertTrue({'premium_resource','premium_file','premium_lesson','premium_event','premium_staff','premium_instructor'}.issubset(inspect(connection).get_table_names()))
+            self.assertIn('instructor_id', {column['name'] for column in inspect(connection).get_columns('premium_resource')})
