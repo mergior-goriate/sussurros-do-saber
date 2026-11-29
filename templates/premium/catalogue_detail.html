@@ -4,11 +4,13 @@
 {% block premium_content %}
 <nav class="premium-nav" aria-label="Biblioteca">{% if preview %}<a href="{{ url_for('premium_admin.edit_content',ident=entry.id) }}">← Voltar ao editor</a>{% else %}<a href="{{ url_for('premium.library') }}">← Biblioteca exclusiva</a>{% endif %}</nav>
 {% if preview %}<p class="premium-notice" role="status">Pré-visualização editorial — esta página não concede acesso aos materiais privados.</p>{% endif %}
-<article class="premium-card">
+<article class="premium-card premium-catalogue-feature {{ 'has-cover' if has_cover else '' }}">
+{% if has_cover %}<div class="premium-catalogue-media"><img class="premium-catalogue-cover" src="{{ url_for('premium_admin.preview_cover' if preview else 'premium.catalogue_cover', ident=entry.id) }}" alt="" width="640" loading="lazy"></div>{% endif %}
+<div class="premium-catalogue-feature-copy">
   <p class="premium-eyebrow">{{ ui(entry.kind) }}{% if entry.category %} · {{ ui(entry.category) }}{% endif %}</p>
   <h1>{{ ui(entry.title) }}</h1>
   {% if metadata.subtitle %}<p>{{ metadata.subtitle }}</p>{% endif %}
-  {% if has_cover %}<img class="premium-catalogue-cover" src="{{ url_for('premium_admin.preview_cover' if preview else 'premium.catalogue_cover', ident=entry.id) }}" alt="" width="640" loading="lazy">{% endif %}
+
   <p>{{ ui(entry.summary) }}</p>
   <dl>
     {% for key,label in [('author','Autoria'),('instructor','Formador'),('language','Idioma'),('science_area','Área científica'),('difficulty','Nível de dificuldade'),('duration_hours','Carga horária')] %}
@@ -17,7 +19,7 @@
   </dl>
   {% if preview %}<p>Pré-visualização do catálogo.</p>{% elif can_open %}<a class="premium-button" href="{{ url_for('premium.content', ident=entry.id) }}">Abrir conteúdo</a>
   {% else %}<a class="premium-button" href="{{ url_for('premium.index') }}">Consultar planos Premium</a><p>As aulas e os materiais exclusivos exigem uma subscrição válida.</p>{% endif %}
-</article>
+</div></article>
 {% if metadata.instructor_affiliation or metadata.instructor_biography %}<section class="premium-card"><h2>Formador</h2><p>{{ metadata.instructor_affiliation }}</p><p class="premium-catalogue-copy">{{ metadata.instructor_biography }}</p></section>{% endif %}
 {% if metadata.assessment_pass_percent %}<section class="premium-card"><h2>Critérios de conclusão</h2><p>Percentagem mínima de aprovação: {{ metadata.assessment_pass_percent }}%.</p></section>{% endif %}
 {% if metadata.objectives or metadata.requirements %}<section class="premium-card">
