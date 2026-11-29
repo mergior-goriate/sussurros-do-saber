@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# CI uses synthetic editorial data; never deliver live IndexNow notifications.
+# The dedicated unit tests explicitly enable a fixture app and mock HTTP.
+env:
+  INDEXNOW_ENABLED: 'false'
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

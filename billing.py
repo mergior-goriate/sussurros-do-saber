@@ -49,12 +49,12 @@ def context():
     return dict(billing_available=bool(available_methods()),billing_live=live_mode(),billing_states=STATES,billing_plan_methods=plan_methods,billing_order_state=payment_state)
 
 
-def plan_methods(plan):
+def plan_methods(plan, amount_minor=None):
     if not plan.active or plan.price_minor<=0:return {}
     from premium_commercial import annual_saving
     if plan.tier in {'pro','max'} and plan.interval=='annual' and annual_saving(plan) is None:return {}
     methods=available_methods(plan.currency)
-    if not 100<=plan.price_minor<=15000000:
+    if not 100<=(plan.price_minor if amount_minor is None else amount_minor)<=15000000:
         methods={k:v for k,v in methods.items() if k=='stripe'}
     return methods
 
@@ -122,6 +122,8 @@ def checkout(ident):
     methods=plan_methods(plan)
     session.pop('premium_return',None)
     error=None
+    from premium_coupons import coupon_price
+    coupon=None; amount=plan.price_minor
     if request.method=='POST':
         validate_csrf()
         try:
@@ -133,6 +135,10 @@ def checkout(ident):
                 return redirect(url_for('billing.order_detail',ident=prior.id))
             if quote.get('version')!=plan.version or quote.get('live')!=live_mode():
                 raise ValueError('As condições foram actualizadas. Reabra a página e confirme o preço.')
+            coupon,amount=coupon_price(plan,quote.get('coupon',''),lock=True)
+            if quote.get('amount',plan.price_minor)!=amount or (coupon and quote.get('coupon_version')!=coupon.version):
+                raise ValueError('O desconto foi alterado. Confirme novamente o total.')
+            methods=plan_methods(plan,amount)
             method=request.form.get('method','')
             if method not in methods:raise ValueError('Este meio de pagamento não está disponível.')
             if request.form.get('consent')!='on':raise ValueError('Confirme o preço e as condições antes de continuar.')
@@ -143,7 +149,8 @@ def checkout(ident):
                 phone=re.sub(r'[ +()-]','',request.form.get('phone',''))
                 if phone.startswith('258'):phone=phone[3:]
                 if not re.fullmatch(r'8[2-7]\d{7}',phone):raise ValueError('Introduza um número moçambicano válido.')
-                if plan.currency!='MZN' or not 100<=plan.price_minor<=15000000:raise ValueError('Valor fora dos limites da carteira móvel.')
+                if plan.currency!='MZN' or not 100<=amount<=15000000:raise ValueError('Valor fora dos limites da carteira móvel.')
+            if method=='netshop' and not 100<=amount<=15000000:raise ValueError('Valor fora dos limites do cartão ClicPay.')
             public_origin=origin()
             ledger_account=lock_account(account.id)
             if ledger_account.suspended or ledger_account.risk_hold:raise ValueError('A conta exige acompanhamento pela equipa.')
@@ -158,8 +165,9 @@ def checkout(ident):
                 raise ValueError('Pode alterar o plano depois de terminar o período já contratado. A renovação do mesmo plano mantém-se disponível.')
             order=BillingOrder(id=quote['nonce'],owner_id=account.id,plan_id=plan.id,
                 snapshot={**{k:getattr(plan,k) for k in ('name','tier','interval','price_minor','currency','version','benefits','course_limit')},
-                          'terms':plan_terms(plan)},
-                amount_minor=plan.price_minor,currency=plan.currency,method=method,
+                          'terms':plan_terms(plan),'price_minor':amount,'original_price_minor':plan.price_minor,
+                          'coupon':dict(code=coupon.code,percent=coupon.percent,version=coupon.version) if coupon else None},
+                amount_minor=amount,currency=plan.currency,method=method,
                 provider='stripe' if method=='stripe' else 'clicpay',live=live_mode(),recurring=method=='stripe',
                 record_kind='checkout' if method=='stripe' else 'payment',expires_at=utcnow()+timedelta(hours=24))
             db.session.add(order);ledger_account.open_order_id=order.id
@@ -192,8 +200,19 @@ def checkout(ident):
         except (ValueError,BadSignature,SignatureExpired,ProviderError) as exc:
             db.session.rollback()
             error=str(exc) if isinstance(exc,ValueError) else 'Não foi possível validar as condições ou o serviço de pagamento. Reabra a página.'
-    quote=signer().dumps(dict(owner=account.id,plan=plan.id,version=plan.version,live=live_mode(),nonce=secrets.token_hex(16)))
-    return render_template('premium/checkout.html',plan=plan,methods=methods,quote=quote,error=error),400 if error else 200
+    if request.method=='GET':
+        try:
+            coupon,amount=coupon_price(plan,request.args.get('cupao',''))
+        except ValueError as exc:
+            error=str(exc)
+    else:
+        # Never silently replace the previous accepted offer after a rejected POST.
+        coupon=None; amount=plan.price_minor
+    methods=plan_methods(plan,amount)
+    quote=signer().dumps(dict(owner=account.id,plan=plan.id,version=plan.version,live=live_mode(),
+        nonce=secrets.token_hex(16),amount=amount,coupon=coupon.code if coupon else '',
+        coupon_version=coupon.version if coupon else None))
+    return render_template('premium/checkout.html',plan=plan,methods=methods,quote=quote,error=error,coupon=coupon,amount=amount),400 if error else 200
 
 
 def owned(ident):

@@ -62,6 +62,50 @@ class BillingTests(unittest.TestCase):
             session.pop('admin_id',None);session['admin_authenticated']=True;session['admin_superuser']=primary;session['admin_last_activity_at']=time.time()
             authenticate_test_session(session)
 
+    def test_coupon_price_flows_to_both_provider_contracts(self):
+        from premium_models import PremiumCoupon
+        from billing import signer
+        code='TEST-'+secrets.token_hex(4).upper()
+        coupon=PremiumCoupon(code=code,percent=20,plan_id=self.plan.id,starts_at=utcnow()-timedelta(days=1),ends_at=utcnow()+timedelta(days=1),active=True)
+        db.session.add(coupon);db.session.commit()
+        path='/premium/aderir/'+str(self.plan.id)
+        try:
+            page=self.client.get(path+'?cupao='+code)
+            self.assertEqual(page.status_code,200)
+            quote=BeautifulSoup(page.data,'html.parser').select_one('input[name=quote]')['value']
+            self.assertEqual(signer().loads(quote)['amount'],40000)
+            with patch('billing.origin',return_value='https://example.test'),patch('billing.create_clicpay',return_value={'clicpay_reference':'CPAY-discount-test'}) as provider:
+                response=self.client.post(path,data=dict(quote=quote,csrf_token=self.csrf,method='mpesa',phone='841234567',consent='on'))
+                self.assertEqual(response.status_code,302)
+                order=provider.call_args.args[0]
+                self.assertEqual(order.amount_minor,40000)
+                self.assertEqual(order.snapshot['original_price_minor'],50000)
+                self.assertEqual(order.snapshot['coupon']['code'],code)
+            # Stripe recurring adapter receives the same frozen discounted amount.
+            order.method='stripe';order.provider='stripe';order.recurring=True
+            with patch('billing_providers.stripe_api',return_value={'id':'cs_fixture','livemode':True,'client_reference_id':order.id,'url':'https://checkout.stripe.com/c/pay'}) as stripe:
+                create_stripe(order,'https://example.test')
+                self.assertEqual(stripe.call_args.args[2]['line_items[0][price_data][unit_amount]'],'40000')
+            db.session.rollback()
+        finally:
+            db.session.delete(coupon);db.session.commit()
+
+    def test_expired_coupon_is_rejected_even_with_previous_quote(self):
+        from premium_models import PremiumCoupon
+        coupon=PremiumCoupon(code='TEST-'+secrets.token_hex(4).upper(),percent=20,plan_id=self.plan.id,
+            starts_at=utcnow()-timedelta(days=1),ends_at=utcnow()+timedelta(days=1),active=True)
+        db.session.add(coupon);db.session.commit()
+        path='/premium/aderir/'+str(self.plan.id)
+        try:
+            quote=BeautifulSoup(self.client.get(path+'?cupao='+coupon.code).data,'html.parser').select_one('input[name=quote]')['value']
+            coupon.active=False;db.session.commit()
+            with patch('billing.create_clicpay') as api:
+                response=self.client.post(path,data=dict(quote=quote,csrf_token=self.csrf,method='mpesa',phone='841234567',consent='on'))
+                self.assertEqual(response.status_code,400);api.assert_not_called()
+            self.assertEqual(BillingOrder.query.filter_by(owner_id=self.owner.id).count(),0)
+        finally:
+            db.session.delete(coupon);db.session.commit()
+
     def test_disabled_by_default_or_missing_live_ack_does_not_offer_checkout(self):
         with patch.dict(os.environ,{'PREMIUM_PAYMENTS_ENABLED':'false'}):self.assertEqual(available_methods(),{})
         with patch.dict(os.environ,{'PREMIUM_LIVE_APPROVED':'false'}):self.assertEqual(available_methods(),{})

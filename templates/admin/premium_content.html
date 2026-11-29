@@ -1,7 +1,7 @@
 {% extends 'admin/premium_base.html' %}
 {% block premium_heading %}{{ 'Editar recurso' if item else 'Adicionar recurso' }}{% endblock %}
 {% block premium_subtitle %}Metadados, ficheiros privados, publicação e condições de acesso.{% endblock %}
-{% block premium_admin_content %}
+{% block premium_admin_content %}{% if item %}<p><a href="{{ url_for('premium_admin.editions',ident=item.id) }}">Rever e sincronizar edições PT/EN</a></p>{% endif %}
 {% set meta=resource.metadata_fields if resource else {} %}
 <form method="post" enctype="multipart/form-data" class="premium-admin-form" data-premium-editor>
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if item %}<input type="hidden" name="version" value="{{ item.version }}">{% endif %}<input type="hidden" name="kind" value="{{ item.kind if item else 'course' }}">

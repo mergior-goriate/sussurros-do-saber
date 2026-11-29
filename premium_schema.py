@@ -11,6 +11,7 @@ def upgrade_premium_schema(connection):
     upgrade_catalogue_schema(connection)
     upgrade_learning_schema(connection)
     upgrade_trial_schema(connection)
+    upgrade_advanced_schema(connection)
     if not connection.scalar(select(func.count()).select_from(PremiumPlan.__table__)):
         connection.execute(PremiumPlan.__table__.insert(), [
             dict(name='Premium Mensal', interval='monthly', price_minor=0, currency='MZN',
@@ -45,3 +46,11 @@ def upgrade_trial_schema(connection):
         columns = {column['name'] for column in inspect(connection).get_columns('premium_plan')}
         if 'trial_days' not in columns:
             connection.exec_driver_sql('ALTER TABLE premium_plan ADD COLUMN trial_days INTEGER NOT NULL DEFAULT 0 CHECK (trial_days BETWEEN 0 AND 30)')
+
+def upgrade_advanced_schema(connection):
+    from premium_models import PremiumCoupon, PremiumEditionLink
+    for model in (PremiumCoupon, PremiumEditionLink):
+        model.__table__.create(connection, checkfirst=True)
+    if inspect(connection).has_table('premium_file'):
+        if 'external_id' not in {c['name'] for c in inspect(connection).get_columns('premium_file')}:
+            connection.exec_driver_sql('ALTER TABLE premium_file ADD COLUMN external_id VARCHAR(200)')

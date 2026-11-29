@@ -207,10 +207,15 @@ def save_file(item, upload, role, replace_id=None):
         if not previous:raise ValueError('O ficheiro a substituir não pertence a este recurso.')
     else:
         previous=PremiumFile.query.filter_by(content_id=item.id,role=role).first() if role=='cover' else None
+    # Covers remain public catalogue images; only materials use private external storage.
+    from premium_private_storage import configured,store_private
+    external_id=store_private(payload) if role!='cover' and configured() else None
+    stored=b'' if external_id else payload
     if previous:
-        previous.name,previous.mime,previous.size,previous.digest,previous.payload=name,mime,len(payload),hashlib.sha256(payload).hexdigest(),payload
+        previous.name,previous.mime,previous.size,previous.digest,previous.payload=name,mime,len(payload),hashlib.sha256(payload).hexdigest(),stored
+        previous.external_id=external_id
         return previous
-    row=PremiumFile(content_id=item.id,role=role,name=name,mime=mime,size=len(payload),digest=hashlib.sha256(payload).hexdigest(),payload=payload)
+    row=PremiumFile(content_id=item.id,role=role,name=name,mime=mime,size=len(payload),digest=hashlib.sha256(payload).hexdigest(),payload=stored,external_id=external_id)
     db.session.add(row);return row
 
 
