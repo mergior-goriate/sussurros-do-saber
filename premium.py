@@ -160,7 +160,11 @@ def library():
     if sort not in orders:
         abort(400)
     results = query.order_by(*orders[sort]).paginate(page=int(page), per_page=12, error_out=False)
-    return render_template('premium/library.html', results=results, kinds=KINDS, kind=kind,
+    # Only the public JPEG cover identifiers are selected for catalogue artwork.
+    cover_ids={content_id for (content_id,) in db.session.query(PremiumFile.content_id).filter(
+        PremiumFile.content_id.in_([item.id for item in results.items]),PremiumFile.role=='cover',
+        PremiumFile.mime=='image/jpeg').distinct().all()}
+    return render_template('premium/library.html', results=results, cover_ids=cover_ids, kinds=KINDS, kind=kind,
                            has_access=entitled(sub), search=search, category=category, categories=categories,
                            resource_type=resource_type,file_format=file_format,formats=FORMATS,sort=sort,edition=edition)
 

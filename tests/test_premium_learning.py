@@ -177,6 +177,23 @@ class PremiumLearningTests(unittest.TestCase):
         self.assertIsNone(alternate_edition(self.item.id,'en'))
         db.session.delete(db.session.get(PremiumEditionLink,self.item.id));db.session.commit()
 
+    def test_library_public_cover_uses_only_published_catalogue_resource(self):
+        import hashlib
+        from PIL import Image
+        self.make_resource('course')
+        output=io.BytesIO();Image.new('RGB',(40,20),'navy').save(output,'JPEG')
+        payload=output.getvalue()
+        db.session.add(PremiumFile(content_id=self.item.id,role='cover',name='capa.jpg',mime='image/jpeg',
+            size=len(payload),digest=hashlib.sha256(payload).hexdigest(),payload=payload))
+        db.session.commit()
+        page=self.client.get('/premium/biblioteca')
+        url=f'/premium/catalogo/{self.item.id}/figuras/capa.jpg'
+        self.assertIn(url,page.text)
+        self.assertEqual(self.client.get(url).status_code,200)
+        self.item.published=False;db.session.commit()
+        self.assertNotIn(url,self.client.get('/premium/biblioteca').text)
+        self.assertEqual(self.client.get(url).status_code,404)
+
     def test_public_catalogue_programme_and_demo_are_separate_from_private_learning(self):
         resource = self.make_resource('course', metadata_fields={
             'public_demo': 'Demonstração editorial gratuita', 'requirements': 'Conhecimentos básicos',

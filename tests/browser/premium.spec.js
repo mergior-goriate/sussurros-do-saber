@@ -112,6 +112,31 @@ for(const width of [320,768,1440]){
   }
  });
 }
+for(const width of [320,1440]){
+ test(`Premium grouped administration navigation at ${width}px`,async({page,context})=>{
+  await cookie(context,fixture.admin_cookie);
+  await page.setViewportSize({width,height:900});
+  await page.goto('/admin/premium/');
+  const nav=page.getByRole('navigation',{name:'Gestão Premium'});
+  const catalogue=nav.locator('summary').filter({hasText:'Catálogo'});
+  const commercial=nav.locator('summary').filter({hasText:'Comercial'});
+  await catalogue.focus();
+  await page.keyboard.press('Enter');
+  await expect(nav.getByRole('link',{name:'Biblioteca Exclusiva',exact:true})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(catalogue).toBeFocused();
+  await expect(nav.getByRole('link',{name:'Biblioteca Exclusiva',exact:true})).toBeHidden();
+  await commercial.click();
+  await expect(nav.getByRole('link',{name:'Cupões',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+  await nav.getByRole('link',{name:'Cupões',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Cupões de desconto',exact:true})).toBeVisible();
+  await commercial.click();
+  await expect(nav.getByRole('link',{name:'Cupões',exact:true})).toHaveAttribute('aria-current','page');
+  await page.screenshot({path:`test-results/premium-workspace-${width}.png`,fullPage:true});
+ });
+}
+
 test('a single configured plan stays readable on desktop',async({page})=>{
  await page.setViewportSize({width:1440,height:1000});
  await page.goto('/premium');
