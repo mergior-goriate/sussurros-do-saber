@@ -234,6 +234,17 @@ def ui(text):
 
 def equivalent(endpoint,args,target):
     values={k:v for k,v in args.items() if k!='_language'}
+    if endpoint in {'premium.catalogue_detail','premium.content'} and values.get('ident'):
+        from premium_editions import alternate_edition
+        alternate=alternate_edition(values['ident'],target)
+        if alternate:
+            values['ident']=alternate
+        else:
+            from premium_models import PremiumContent
+            from premium_editions import edition
+            item=db.session.get(PremiumContent,values['ident'])
+            if item and edition(item) in ('pt','en') and edition(item)!=target:
+                return url_for('premium.library',_language='en' if target=='en' else None)
     if endpoint == 'videos.detail':
         slug = video_localized_slug(values['slug'], args.get('_language') or language(), target)
         return url_for(endpoint, slug=slug, _language='en' if target == 'en' else None) if slug else None

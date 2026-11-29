@@ -11,6 +11,9 @@ database_file = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
 database_file.close()
 os.environ["DATABASE_URL"] = f"sqlite:///{database_file.name}"
 os.environ["SECRET_KEY"] = "test-secret-key"
+# General test traffic must not publish IndexNow notifications.
+# Dedicated IndexNow tests enable only their own fixture and mock HTTP.
+os.environ["INDEXNOW_ENABLED"] = "false"
 os.environ["ADMIN_USERNAME"] = "admin"
 os.environ["ADMIN_TOTP_SECRET"] = "JBSWY3DPEHPK3PXP"
 os.environ["ADMIN_PASSWORD"] = "a-strong-test-password"

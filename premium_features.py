@@ -17,7 +17,7 @@ from models import db, utcnow, AdminUser
 from submission_models import Researcher
 from premium_models import (PremiumContent, PremiumResource, PremiumFile, PremiumLesson, PremiumProgress,
     PremiumEvent, PremiumRegistration, PremiumCollectionItem, PremiumCertificate, PremiumSetting,
-    PremiumStaff, PremiumPlanTerms, PremiumPlan, PremiumSubscription, PremiumUsage, PremiumCategory, PremiumEnrollment)
+    PremiumStaff, PremiumPlanTerms, PremiumPlan, PremiumSubscription, PremiumUsage, PremiumCategory, PremiumEnrollment, PremiumAudit)
 from premium_access import required, can, PERMISSIONS
 from premium_resources import (detail, require_access, reader, record_usage, integer, epub_chapters,
                                TYPES, STATES, local_input, visible_clause)
@@ -100,12 +100,17 @@ def process_publications(limit=100):
 
 
 def install_features(public, admin):
+    from premium_coupons import install_coupons
+    install_coupons(admin)
+    from premium_editions import install_editions
+    install_editions(admin)
     @public.app_context_processor
     def feature_context():
         from premium import subscription_label
+        from premium_assessments import editorial_answer
         return dict(premium_detail=detail,premium_types=TYPES,premium_states=STATES,
                     premium_can=can,premium_sections=SECTIONS,premium_local=local_input,premium_terms=terms,
-                    premium_subscription_state=subscription_label)
+                    premium_subscription_state=subscription_label, premium_editorial_answer=editorial_answer)
 
     @public.after_request
     def resource_headers(response):
@@ -259,6 +264,30 @@ def install_features(public, admin):
             audit('resource.'+action,item,{'state':resource.state})
         commit();return redirect(url_for('premium_admin.manage',section='catalogo'))
 
+    @admin.cli.command('externalizar-ficheiros')
+    @click.option('--limit',type=click.IntRange(1,100),default=10)
+    @click.option('--confirmar',is_flag=True,help='Confirma a transferência dos materiais para o armazenamento privado.')
+    def externalize_files(limit,confirmar):
+        from premium_private_storage import configured,store_private,read_payload
+        if not confirmar or not configured():
+            raise click.ClickException('Active PREMIUM_PRIVATE_STORAGE=cloudinary e confirme a operação.')
+        rows=PremiumFile.query.filter(PremiumFile.external_id.is_(None),PremiumFile.role!='cover').order_by(PremiumFile.id).limit(limit).all()
+        ids=[row.id for row in rows]
+        for ident in ids:
+            row=PremiumFile.query.filter_by(id=ident).with_for_update().first()
+            if not row or row.external_id:continue
+            try:
+                row.external_id=store_private(row.payload)
+                # Verify remote bytes before releasing the database copy.
+                read_payload(row)
+                db.session.add(PremiumAudit(actor='premium-cli',action='file.externalize',entity_id=row.content_id,detail={'file_id':row.id}))
+                row.payload=b''
+                db.session.commit()
+                click.echo(f'Ficheiro {ident}: transferido.')
+            except Exception:
+                db.session.rollback()
+                raise click.ClickException(f'Ficheiro {ident}: transferência não confirmada; cópia local preservada.') from None
+
     @admin.post('/ficheiros/<int:ident>/eliminar')
     @required('content')
     def file_delete(ident):
@@ -278,9 +307,24 @@ def install_features(public, admin):
         if download and not resource.download_allowed:abort(403)
         if not download and row.mime not in {'application/pdf','video/mp4','video/webm','image/jpeg'}:
             abort(403,description='Utilize o leitor integrado ou um descarregamento autorizado.')
+        from submissions import researcher
+        from premium_private_storage import read_payload,lease,validate_lease
+        account=researcher()
+        if row.external_id:
+            token=request.args.get('lease')
+            if not token:
+                return redirect(url_for('premium.resource_file',ident=ident,download='1' if download else '0',lease=lease(row,account,download)))
+            validate_lease(token,row,account,download)
+        payload=read_payload(row)
+        if row.role=='attachment' and not item.open_access_required:
+            from premium_watermark import personalize
+            try:payload=personalize(payload,reader(),row.mime)
+            except Exception:abort(503,description='Não foi possível personalizar a cópia.')
+        import hashlib
+        digest=hashlib.sha256(payload).hexdigest()
         record_usage(item,'download' if download else 'file_view');db.session.commit()
-        response=send_file(io.BytesIO(row.payload),mimetype=row.mime,as_attachment=download,download_name=row.name,
-                           conditional=True,etag=row.digest,max_age=0)
+        response=send_file(io.BytesIO(payload),mimetype=row.mime,as_attachment=download,download_name=row.name,
+                           conditional=True,etag=digest,max_age=0)
         response.headers['Cache-Control']='private, no-store'
         response.headers['X-Content-Type-Options']='nosniff'
         return response
@@ -298,7 +342,8 @@ def install_features(public, admin):
     @required('content')
     def file_preview(ident):
         row=db.get_or_404(PremiumFile,ident)
-        return send_file(io.BytesIO(row.payload),mimetype=row.mime,as_attachment=True,download_name=row.name,max_age=0)
+        from premium_private_storage import read_payload
+        return send_file(io.BytesIO(read_payload(row)),mimetype=row.mime,as_attachment=True,download_name=row.name,max_age=0)
 
     @public.route('/conteudos/<int:ident>/leitor',methods=['GET','POST'])
     def resource_reader(ident):
@@ -316,11 +361,12 @@ def install_features(public, admin):
             if document is None:abort(404)
         else:
             document=next((row for row in files if row.role=='attachment'),None)
-        chapters=epub_chapters(document.payload) if document and document.mime=='application/epub+zip' else []
+        from premium_private_storage import read_payload
+        chapters=epub_chapters(read_payload(document)) if document and document.mime=='application/epub+zip' else []
         pages=len(chapters)
         if document and document.mime=='application/pdf':
             from pypdf import PdfReader
-            pages=len(PdfReader(io.BytesIO(document.payload)).pages)
+            pages=len(PdfReader(io.BytesIO(read_payload(document))).pages)
         if request.method=='POST':
             validate_csrf()
             if not account:abort(403)
@@ -340,8 +386,9 @@ def install_features(public, admin):
         except ValueError:abort(400)
         if chapters:progress.position=position
         record_usage(item,'read');progress.updated_at=utcnow();db.session.commit()
+        from premium_watermark import watermark_label
         return render_template('premium/reader.html',item=item,resource=resource,document=document,progress=progress,
-            chapter=chapters[position-1] if chapters else '',position=position,total=pages)
+            copy_owner=watermark_label(account) if account and not item.open_access_required else None,chapter=chapters[position-1] if chapters else '',position=position,total=pages)
 
     @public.post('/conteudos/<int:ident>/favorito')
     def favourite(ident):
@@ -378,20 +425,8 @@ def install_features(public, admin):
                 else:
                     title=request.form.get('title','').strip();body=request.form.get('body','').strip();module=request.form.get('module','').strip()
                     if not 1<=len(title)<=180 or len(body)>100000 or len(module)>120:raise ValueError('Campos da aula inválidos.')
-                    questions=json.loads(request.form['questions']) if 'questions' in request.form else []
-                    if 'questions' not in request.form:
-                        for index in range(10):
-                            prompt=request.form.get('question_'+str(index),'').strip()
-                            if not prompt:continue
-                            options=[line.strip() for line in request.form.get('options_'+str(index),'').splitlines() if line.strip()]
-                            answer=integer(request.form.get('answer_'+str(index)),1,len(options))-1
-                            questions.append({'prompt':prompt,'options':options,'answer':answer})
-                    if not isinstance(questions,list) or len(questions)>10:raise ValueError('Utilize até dez perguntas por aula.')
-                    for question in questions:
-                        if (not isinstance(question,dict) or set(question)!={'prompt','options','answer'} or not isinstance(question['prompt'],str)
-                            or not 1<=len(question['prompt'])<=1000 or not isinstance(question['options'],list) or not 2<=len(question['options'])<=6
-                            or any(not isinstance(o,str) or not 1<=len(o)<=500 for o in question['options'])
-                            or type(question['answer']) is not int or not 0<=question['answer']<len(question['options'])):raise ValueError('Estrutura das perguntas inválida.')
+                    from premium_assessments import from_form,validate_questions
+                    questions=validate_questions(json.loads(request.form['questions'])) if 'questions' in request.form else from_form(request.form)
                     video=integer(request.form.get('video_file_id')) if request.form.get('video_file_id') else None
                     if video and not PremiumFile.query.filter_by(id=video,content_id=ident,role='video').first():raise ValueError('Escolha um vídeo privado deste recurso.')
                     document=integer(request.form.get('document_file_id')) if request.form.get('document_file_id') else None
@@ -421,12 +456,11 @@ def install_features(public, admin):
         if request.method=='POST':
             validate_csrf()
             if request.form.get('lesson_version')!=str(row.version) or request.form.get('progress_version')!=str(progress.version):abort(409)
-            correct=0
-            for n,question in enumerate(row.questions):
-                if request.form.get('answer_'+str(n))==str(question['answer']):correct+=1
+            from premium_assessments import grade
+            correct,total=grade(row.questions,request.form)
             threshold = assessment_threshold(resource)
-            passed = not row.questions or correct * 100 >= threshold * len(row.questions)
-            progress.results={**progress.results,str(row.id):{'version':row.version,'passed':passed,'score':correct,'total':len(row.questions),'threshold':threshold}}
+            passed = not total or correct * 100 >= threshold * total
+            progress.results={**progress.results,str(row.id):{'version':row.version,'passed':passed,'score':correct,'total':total,'threshold':threshold}}
             progress.updated_at=utcnow();record_usage(item,'lesson_completed' if passed else 'assessment_attempt')
             if passed and resource.resource_type == 'course':
                 all_lessons, completed_lessons = completion(item, account)
@@ -438,7 +472,8 @@ def install_features(public, admin):
                 f'lesson:{row.id}:{row.version}:{account.id}:{passed}')
             try:db.session.commit()
             except (StaleDataError,IntegrityError):db.session.rollback();abort(409)
-            feedback='Aula concluída.' if passed else 'Reveja a aula e tente novamente. Respostas certas: '+str(correct)+' de '+str(len(row.questions))+'.'
+            from internationalization import ui
+            feedback=ui('Aula concluída.') if passed else ui('Reveja a aula e tente novamente.')+' '+ui('Pontuação:')+' '+str(correct)+' / '+str(total)+'.'
         record_usage(item,'lesson_view');db.session.commit()
         return render_template('premium/lesson.html',item=item,lesson=row,progress=progress,feedback=feedback,threshold=assessment_threshold(resource))
 

@@ -1444,3 +1444,20 @@ EN_PUBLIC = {
     ". Sem cobrança nem renovação automática.": ". No charge or automatic renewal.",
     "Definições da conta — Sussurros do Saber": "Account settings — Sussurros do Saber",
 }
+
+EN_PUBLIC.update({
+    'Cupão de desconto': 'Discount code',
+    'Aplicar cupão': 'Apply discount code',
+    '. O desconto aplica-se ao período contratado; na Stripe mantém-se em cada renovação automática até cancelamento.': '. The discount applies to the contracted period; on Stripe it continues for each automatic renewal until cancellation.',
+    'Resposta': 'Answer',
+})
+
+EN_PUBLIC.update({
+    'Reveja a aula e tente novamente.': 'Review the lesson and try again.',
+    'Pontuação:': 'Score:',
+    'Código de desconto inválido.': 'Invalid discount code.',
+    'Cupão indisponível para este plano.': 'Discount code unavailable for this plan.',
+    'Desconto incompatível com o preço.': 'Discount incompatible with the price.',
+    'O desconto foi alterado. Confirme novamente o total.': 'The discount has changed. Confirm the total again.',
+    'Valor fora dos limites do cartão ClicPay.': 'Amount outside the ClicPay card limits.',
+})

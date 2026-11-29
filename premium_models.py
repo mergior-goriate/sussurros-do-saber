@@ -106,6 +106,7 @@ class PremiumFile(db.Model):
     size = db.Column(db.Integer, nullable=False)
     digest = db.Column(db.String(64), nullable=False)
     payload = db.deferred(db.Column(db.LargeBinary, nullable=False))
+    external_id = db.Column(db.String(200))
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
 
@@ -250,3 +251,30 @@ class PremiumServiceRequest(db.Model):
         db.CheckConstraint("state IN ('pending','review','approved','rejected','fulfilled')", name='premium_request_state'),
         db.CheckConstraint('amount_minor IS NULL OR amount_minor > 0', name='premium_request_amount'),
     )
+
+
+class PremiumCoupon(db.Model):
+    """Reusable percentage code; prices are frozen at the accepted checkout."""
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(32), nullable=False, unique=True)
+    percent = db.Column(db.Integer, nullable=False)
+    plan_id = db.Column(db.Integer, db.ForeignKey('premium_plan.id'))
+    starts_at = db.Column(db.DateTime, nullable=False)
+    ends_at = db.Column(db.DateTime, nullable=False)
+    active = db.Column(db.Boolean, nullable=False, default=False)
+    version = db.Column(db.Integer, nullable=False, default=1)
+    __mapper_args__ = {'version_id_col': version}
+    __table_args__ = (
+        db.CheckConstraint('percent BETWEEN 1 AND 90', name='premium_coupon_percent'),
+        db.CheckConstraint('ends_at > starts_at', name='premium_coupon_dates'),
+    )
+
+
+class PremiumEditionLink(db.Model):
+    """One editorially reviewed pairing, with independent publication states."""
+    pt_id = db.Column(db.Integer, db.ForeignKey('premium_content.id', ondelete='CASCADE'), primary_key=True)
+    en_id = db.Column(db.Integer, db.ForeignKey('premium_content.id', ondelete='CASCADE'), nullable=False, unique=True)
+    pt_version = db.Column(db.Integer, nullable=False)
+    en_version = db.Column(db.Integer, nullable=False)
+    reviewed_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    __table_args__ = (db.CheckConstraint('pt_id <> en_id', name='premium_edition_distinct'),)

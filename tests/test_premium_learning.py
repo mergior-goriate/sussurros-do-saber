@@ -80,6 +80,103 @@ class PremiumLearningTests(unittest.TestCase):
     def csrf(self):
         with self.client.session_transaction() as session:session['csrf_token']='premium-csrf'
 
+    def test_advanced_assessments_are_weighted_and_normalized(self):
+        from premium_assessments import validate_questions, grade
+        from werkzeug.datastructures import MultiDict
+        questions=validate_questions([
+            dict(prompt='Seleccione',type='multiple',options=['A','B','C'],answer=[0,2],weight=3),
+            dict(prompt='Texto',type='short',answer=['Maputo'],weight=2),
+            dict(prompt='Número',type='numeric',answer='3.14',tolerance='0.02',weight=4)])
+        self.assertEqual(grade(questions,MultiDict([('answer_0','2'),('answer_0','0'),('answer_1',' MAPUTO '),('answer_2','3,15')])),(9,9))
+        self.assertEqual(grade(questions,MultiDict([('answer_0','0'),('answer_1','errado'),('answer_2','NaN')])),(0,9))
+        with self.assertRaises(ValueError):validate_questions([dict(prompt='Inválida',type='numeric',answer='Infinity')])
+
+    def test_private_pdf_personalization_and_temporary_delivery(self):
+        self.make_resource(download_allowed=True);sub=self.grant();self.login()
+        original=pdf_bytes()
+        with patch('premium_private_storage.configured',return_value=True),patch('premium_private_storage.store_private',return_value='premium-private/'+'a'*32+'.bin'):
+            file=save_file(self.item,FileStorage(stream=io.BytesIO(original),filename='manual.pdf'),'attachment');db.session.commit()
+        self.assertEqual(file.payload,b'')
+        path=f'/premium/ficheiros/{file.id}'
+        response=self.client.get(path)
+        self.assertEqual(response.status_code,302)
+        self.assertIn('lease=',response.location)
+        with patch('premium_private_storage.read_payload',return_value=original):
+            served=self.client.get(response.location)
+            self.assertEqual(served.status_code,200)
+            from pypdf import PdfReader
+            self.assertIn('Conta #'+str(self.account.id),PdfReader(io.BytesIO(served.data)).pages[0].extract_text())
+            self.assertNotEqual(served.data,original)
+        from itsdangerous import TimestampSigner
+        original_stamp=TimestampSigner.get_timestamp
+        with patch.object(TimestampSigner,'get_timestamp',lambda signer: original_stamp(signer)+121):
+            self.assertEqual(self.client.get(response.location).status_code,403)
+        with self.client.session_transaction() as sess:sess.clear()
+        self.assertEqual(self.client.get(response.location).status_code,403)
+        self.login();sub.ends_at=utcnow()-timedelta(seconds=1);db.session.commit()
+        self.assertEqual(self.client.get(response.location).status_code,403)
+
+    def test_cloudinary_storage_requests_authenticated_assets_and_verifies_bytes(self):
+        from premium_private_storage import store_private, read_payload
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+        from werkzeug.exceptions import ServiceUnavailable
+        import hashlib
+        payload=b'test bytes'
+        def uploaded(_file, **kwargs):
+            self.assertEqual(kwargs['type'],'authenticated')
+            self.assertEqual(kwargs['resource_type'],'raw')
+            self.assertFalse(kwargs['overwrite'])
+            return dict(public_id=kwargs['public_id'],type='authenticated',resource_type='raw',bytes=len(payload))
+        with patch('premium_private_storage.setup'),patch('premium_private_storage.uploader.upload',side_effect=uploaded):
+            ident=store_private(payload)
+        row=SimpleNamespace(external_id=ident,size=len(payload),digest=hashlib.sha256(payload).hexdigest())
+        response=MagicMock();response.__enter__.return_value=response
+        response.status_code=200;response.iter_content.return_value=[payload]
+        with patch('premium_private_storage.setup'),patch('premium_private_storage.utils.private_download_url',return_value='https://api.cloudinary.com/v1_1/test/raw/download?fixture=1') as signed,patch('premium_private_storage.requests.get',return_value=response) as get:
+            self.assertEqual(read_payload(row),payload)
+            self.assertEqual(signed.call_args.kwargs['type'],'authenticated')
+            self.assertFalse(get.call_args.kwargs['allow_redirects'])
+            response.iter_content.return_value=[b'not original']
+            with self.assertRaises(ServiceUnavailable):read_payload(row)
+
+    def test_personalized_epub_and_office_packages_preserve_original(self):
+        from premium_watermark import personalize
+        import zipfile
+        owner='Conta #'+str(self.account.id)
+        source=epub_bytes()
+        result=personalize(source,self.account,'application/epub+zip')
+        with zipfile.ZipFile(io.BytesIO(result)) as z:
+            self.assertIn(owner,z.read('OPS/a.xhtml').decode())
+            self.assertIn(owner,z.read('OPS/b.xhtml').decode())
+        with zipfile.ZipFile(io.BytesIO(source)) as z:
+            self.assertNotIn(owner,z.read('OPS/a.xhtml').decode())
+        word='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+        presentation='http://schemas.openxmlformats.org/presentationml/2006/main'
+        for path,xml,mime in [
+            ('word/document.xml',f'<w:document xmlns:w="{word}"><w:body><w:p/><w:sectPr/></w:body></w:document>','application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+            ('ppt/slides/slide1.xml',f'<p:sld xmlns:p="{presentation}"><p:cSld><p:spTree/></p:cSld></p:sld>','application/vnd.openxmlformats-officedocument.presentationml.presentation')]:
+            data=io.BytesIO()
+            with zipfile.ZipFile(data,'w') as z:z.writestr(path,xml)
+            result=personalize(data.getvalue(),self.account,mime)
+            with zipfile.ZipFile(io.BytesIO(result)) as z:self.assertIn(owner,z.read(path).decode())
+
+    def test_editorial_pair_rechecks_versions_and_publication(self):
+        from premium_models import PremiumEditionLink
+        from premium_editions import alternate_edition
+        self.make_resource('course',metadata_fields={'edition':'pt','rights_confirmed':True})
+        other=PremiumContent(title='English course',kind='course',summary='Description',body='Protected',published=True)
+        db.session.add(other);db.session.flush()
+        db.session.add(PremiumResource(content_id=other.id,resource_type='course',state='published',metadata_fields={'edition':'en','rights_confirmed':True}));db.session.commit()
+        self.admin()
+        path=f'/admin/premium/conteudos/{self.item.id}/edicoes'
+        self.assertEqual(self.client.get(path).status_code,200)
+        self.assertEqual(self.client.post(path,data=dict(csrf_token='premium-csrf',item_version=self.item.version,other=other.id,other_version=other.version,reviewed='on')).status_code,302)
+        self.assertEqual(alternate_edition(self.item.id,'en'),other.id)
+        other.title='Updated';db.session.commit()
+        self.assertIsNone(alternate_edition(self.item.id,'en'))
+        db.session.delete(db.session.get(PremiumEditionLink,self.item.id));db.session.commit()
+
     def test_public_catalogue_programme_and_demo_are_separate_from_private_learning(self):
         resource = self.make_resource('course', metadata_fields={
             'public_demo': 'Demonstração editorial gratuita', 'requirements': 'Conhecimentos básicos',
