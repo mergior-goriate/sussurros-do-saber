@@ -1,7 +1,7 @@
 {% extends 'premium/base.html' %}
 {% block title %}Biblioteca Premium — Sussurros do Saber{% endblock %}
 {% block premium_content %}
-<header class="premium-library-heading"><div class="premium-library-intro"><p class="premium-eyebrow">Aprender com profundidade</p><h1>Biblioteca Premium</h1><p>Explore cursos, séries educativas, eventos e entrevistas. Os artigos do portal e da revista continuam gratuitos.</p>{% if not has_access %}<p>As descrições são públicas. Para abrir um conteúdo exclusivo precisa de uma conta confirmada com acesso Premium válido.</p>{% endif %}</div><aside class="premium-library-promise" aria-label="Compromisso de acesso aberto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5C9 3 5 3 2 5v15c3-2 7-2 10 0 3-2 7-2 10 0V5c-3-2-7-2-10 0Zm0 0v15"/></svg><strong>O conhecimento continua aberto</strong><p>A revista e os artigos do portal são gratuitos. O Premium acrescenta novas formas de aprender.</p><a href="/artigos">Explorar artigos <span aria-hidden="true">↗</span></a></aside></header>
+<h1 class="premium-visually-hidden">Biblioteca Premium</h1>
 <form method="get" class="premium-catalogue-filter" role="search" aria-label="Pesquisar na biblioteca">
 <div><label for="premium-search">Pesquisar recursos</label><input id="premium-search" name="q" type="search" maxlength="120" value="{{ search }}" placeholder="Título, autor ou assunto"></div>
 <div><label for="premium-kind">Tipo de conteúdo</label><select id="premium-kind" name="tipo"><option value="">Todos</option>{% for value, label in kinds.items() %}<option value="{{ value }}" {% if kind==value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>

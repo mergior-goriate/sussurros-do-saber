@@ -177,6 +177,18 @@ class PremiumLearningTests(unittest.TestCase):
         self.assertIsNone(alternate_edition(self.item.id,'en'))
         db.session.delete(db.session.get(PremiumEditionLink,self.item.id));db.session.commit()
 
+    def test_library_starts_with_filters_and_keeps_accessible_heading(self):
+        for path in ('/premium/biblioteca', '/en/premium/biblioteca'):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                page = BeautifulSoup(response.text, 'html.parser')
+                self.assertIsNone(page.select_one('.premium-library-heading'))
+                heading = page.select_one('.premium-shell h1.premium-visually-hidden')
+                self.assertIsNotNone(heading)
+                self.assertEqual(heading.find_next_sibling().get('role'), 'search')
+                self.assertIsNotNone(page.select_one('.premium-library-results'))
+
     def test_library_public_cover_uses_only_published_catalogue_resource(self):
         import hashlib
         from PIL import Image
