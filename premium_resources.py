@@ -227,6 +227,8 @@ def save_details(item):
     state=request.form.get('resource_state','draft')
     if kind not in TYPES or state not in STATES:raise ValueError('Tipo ou estado do recurso inválido.')
     data={}
+    if 'open_books_import_id' in resource.metadata_fields:
+        data['open_books_import_id'] = resource.metadata_fields['open_books_import_id']
     for field,limit in [('subtitle',300),('author',300),('science_area',180),('language',80),('publisher',180),('year',4),('isbn',80),('doi',180),('license',1000),('instructor',300),('objectives',4000)]:
         value=request.form.get(field,'').strip()
         if len(value)>limit:raise ValueError('Campo demasiado extenso: '+field)

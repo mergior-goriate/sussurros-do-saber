@@ -598,3 +598,6 @@ install_features(premium_bp, premium_admin_bp)
 
 from premium_members import install_members
 install_members(premium_bp, premium_admin_bp)
+
+from premium_open_books import install_open_books
+install_open_books(premium_admin_bp)
