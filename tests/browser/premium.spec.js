@@ -17,6 +17,13 @@ for(const width of [320,768,1440]){
    await page.screenshot({path:`test-results/premium-${width}-${dark?'dark':'light'}.png`,fullPage:true});
   }
   await page.goto('/premium/biblioteca');
+  await expect(page.locator('.premium-library-heading')).toHaveCount(0);
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Biblioteca Premium');
+  const nav=await page.locator('.premium-public-workspace-nav').boundingBox();
+  const filters=await page.locator('.premium-catalogue-filter').boundingBox();
+  expect(nav).not.toBeNull();
+  expect(filters).not.toBeNull();
+  expect(filters.y-(nav.y+nav.height)).toBeLessThanOrEqual(32);
   await page.locator('#premium-kind').focus();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#premium-kind')).toHaveValue('course');
