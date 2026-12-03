@@ -18,7 +18,7 @@ gtag('consent','default',{
 <!-- Verification does not load advertising or set advertising cookies. -->
 <meta name="google-adsense-account" content="ca-pub-7920973591685812">
 {% if google_cmp_enabled %}
-<script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/google-cmp.js', v='20261203-cmp-controls') }}" defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/google-cmp.js', v='20261203-adsense') }}"{% if adsense_enabled %} data-adsense-enabled="true"{% endif %} defer></script>
 {% endif %}
 <meta name="description" content="{% block meta_description %}{{ ui("Explore artigos de ciência, educação e investigação no Sussurros do Saber, com recursos de aprendizagem e atenção à produção científica em Moçambique e África.") }}{% endblock %}">
 <meta name="robots" content="{% block robots %}index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1{% endblock %}">
@@ -259,7 +259,7 @@ window.dataLayer.push({event:'default_consent'});
   </div>
 </section>
 <button id="backToTop" class="back-to-top" type="button" aria-label="Voltar ao topo" title="Voltar ao topo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 13 6-6 6 6"/><path d="M12 7v11"/></svg></button>
-<script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/main.js',v='20261203-cookie-controls') }}" defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/main.js',v='20261203-adsense-consent') }}" defer></script>
 {% if request.endpoint == 'contact' %}<script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/pages.js',v='20260930-contact') }}" defer></script>{% endif %}
 <script nonce="{{ csp_nonce }}">
 (()=>{let assistantLoaded=false,animationsLoaded=false;

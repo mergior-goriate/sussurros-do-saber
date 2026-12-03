@@ -72,17 +72,13 @@ window.sdsHasAnalyticsConsent=()=>readSiteConsent()?.analytics===true;
   const read=readSiteConsent;
   const updateGoogleConsent=consent=>{
     const state=consent.analytics?'granted':'denied';
-    // Local preferences are not a certified CMP or a TCF signal.
-    const advertising='denied';
+    // Advertising defaults to denied in the page head. Only the CMP manages advertising signals.
     if(typeof window.gtag==='function')window.gtag('consent','update',{
       analytics_storage:state,
-      ad_storage:advertising,
-      ad_user_data:advertising,
-      ad_personalization:advertising,
       functionality_storage:'granted',
       security_storage:'granted'
     });
-    pushAnalyticsEvent('consent_update',{analytics_consent:state,ads_consent:advertising});
+    pushAnalyticsEvent('consent_update',{analytics_consent:state});
   };
   const activateOptionalScripts=consent=>{
     document.querySelectorAll('script[type="text/plain"][data-cookie-category]').forEach(source=>{

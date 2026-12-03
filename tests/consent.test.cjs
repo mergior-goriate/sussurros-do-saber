@@ -21,12 +21,12 @@ test('malformed cookie fails closed',()=>{
 });
 
 
-function cmpHarness(){
+function cmpHarness(monetizationEnabled=false){
  const button={disabled:true,textContent:'Gerir consentimento de publicidade',addEventListener(name,callback){this[name]=callback}};
  const bannerButton={hidden:true,addEventListener(name,callback){this[name]=callback}};
  const status={textContent:''};
  let external,timer,reloads=0;
- const context={window:{location:{reload(){reloads++}}},document:{getElementById(id){return {googleCmpSettings:button,googleCmpBannerSettings:bannerButton,googleCmpStatus:status}[id]??null},createElement(){return {addEventListener(name,callback){this[name]=callback}}},head:{appendChild(script){assert.equal(context.window.adsbygoogle.pauseAdRequests,1);external=script}}},setTimeout(callback){timer=callback;return 1},clearTimeout(){}};
+ const context={window:{location:{reload(){reloads++}}},document:{currentScript:{dataset:{adsenseEnabled:String(monetizationEnabled)}},getElementById(id){return {googleCmpSettings:button,googleCmpBannerSettings:bannerButton,googleCmpStatus:status}[id]??null},createElement(){return {addEventListener(name,callback){this[name]=callback}}},head:{appendChild(script){assert.equal(context.window.adsbygoogle.pauseAdRequests,1);external=script}}},setTimeout(callback){timer=callback;return 1},clearTimeout(){}};
  vm.createContext(context);
  vm.runInContext(fs.readFileSync('static/js/google-cmp.js','utf8'),context);
  return {context,button,bannerButton,status,external,timeout:()=>timer(),reloads:()=>reloads};
@@ -84,3 +84,40 @@ test('non-European applicability must come from CMP, not a timeout',()=>{
  assert.equal(h.context.window.adsbygoogle.pauseAdRequests,1);
 });
 
+
+test('monetization only resumes with a complete advertising decision from Google',()=>{
+ const h=cmpHarness(true);
+ const googlefc=h.context.window.googlefc;
+ const update=googlefc.callbackQueue.find(entry=>entry.CONSENT_MODE_DATA_READY).CONSENT_MODE_DATA_READY;
+ const consent={
+  adStoragePurposeConsentStatus:1,
+  adUserDataPurposeConsentStatus:1,
+  adPersonalizationPurposeConsentStatus:1
+ };
+ googlefc.ConsentModePurposeStatusEnum={
+  CONSENT_MODE_PURPOSE_STATUS_GRANTED:1,
+  CONSENT_MODE_PURPOSE_STATUS_NOT_APPLICABLE:3
+ };
+ assert.equal(h.context.window.adsbygoogle.pauseAdRequests,1);
+ update();
+ assert.equal(h.context.window.adsbygoogle.pauseAdRequests,1);
+ for(const status of [undefined,0,2,4,'1']){
+  googlefc.getGoogleConsentModeValues=()=>({...consent,adUserDataPurposeConsentStatus:status});
+  update();
+  assert.equal(h.context.window.adsbygoogle.pauseAdRequests,1);
+ }
+ googlefc.getGoogleConsentModeValues=()=>consent;
+ update();
+ assert.equal(h.context.window.adsbygoogle.pauseAdRequests,0);
+ googlefc.getGoogleConsentModeValues=()=>({...consent,adStoragePurposeConsentStatus:2});
+ update();
+ assert.equal(h.context.window.adsbygoogle.pauseAdRequests,1);
+ googlefc.getGoogleConsentModeValues=()=>Object.fromEntries(Object.keys(consent).map(key=>[key,3]));
+ update();
+ assert.equal(h.context.window.adsbygoogle.pauseAdRequests,0);
+ googlefc.showRevocationMessage=()=>{};
+ googlefc.callbackQueue.find(entry=>entry.CONSENT_API_READY).CONSENT_API_READY();
+ h.bannerButton.click();
+ update();
+ assert.equal(h.context.window.adsbygoogle.pauseAdRequests,1);
+});

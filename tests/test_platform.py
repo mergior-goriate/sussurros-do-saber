@@ -56,6 +56,22 @@ class PlatformTests(unittest.TestCase):
             self.assertIn("Permitir análise", client.get("/").get_data(as_text=True))
             self.assertIn("Allow analytics", client.get("/en/").get_data(as_text=True))
 
+    def test_adsense_monetization_requires_both_flags_and_public_editorial_content(self):
+        client = app.test_client()
+        attribute = b'data-adsense-enabled="true"'
+        with patch.dict(os.environ, {"GOOGLE_CMP_ENABLED": "true", "ADSENSE_ENABLED": "true"}):
+            self.assertIn(attribute, client.get("/").data)
+            with app.app_context():
+                article_path = "/artigo/" + Article.public_query().first().slug
+            self.assertIn(attribute, client.get(article_path).data)
+            for path in ("/politica-de-privacidade", "/politica-de-publicidade", "/contacto",
+                         "/admin/login", "/premium/biblioteca", "/artigo/nao-existe-cmp"):
+                with self.subTest(path=path):
+                    self.assertNotIn(attribute, client.get(path).data)
+        for cmp_enabled, ads_enabled in (("true", "false"), ("false", "true")):
+            with patch.dict(os.environ, {"GOOGLE_CMP_ENABLED": cmp_enabled, "ADSENSE_ENABLED": ads_enabled}):
+                self.assertNotIn(attribute, client.get("/").data)
+
     def test_adsense_verification_without_automatic_advertising(self):
         client = app.test_client()
         for path in ["/", "/politica-de-privacidade", "/politica-de-publicidade", "/pagina-inexistente-adsense"]:
