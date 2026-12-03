@@ -4,6 +4,7 @@
  */
 (()=>{
   'use strict';
+  const monetizationEnabled=document.currentScript?.dataset.adsenseEnabled==='true';
   const button=document.getElementById('googleCmpSettings');
   const status=document.getElementById('googleCmpStatus');
   const bannerButton=document.getElementById('googleCmpBannerSettings');
@@ -15,6 +16,22 @@
   window.googlefc.callbackQueue=window.googlefc.callbackQueue||[];
   let ready=false,notApplicable=false,listening=false,retry=false;
   const label=button.textContent;
+  let preferencesOpened=false;
+  const updateAdvertising=()=>{
+    const enumValues=window.googlefc.ConsentModePurposeStatusEnum;
+    const granted=enumValues?.CONSENT_MODE_PURPOSE_STATUS_GRANTED;
+    const notApplicable=enumValues?.CONSENT_MODE_PURPOSE_STATUS_NOT_APPLICABLE;
+    if(preferencesOpened||granted===undefined||notApplicable===undefined||
+       typeof window.googlefc.getGoogleConsentModeValues!=='function')return;
+    const consent=window.googlefc.getGoogleConsentModeValues();
+    const values=[consent?.adStoragePurposeConsentStatus,consent?.adUserDataPurposeConsentStatus,
+      consent?.adPersonalizationPurposeConsentStatus];
+    const approved=values.every(value=>value===granted||value===notApplicable);
+    window.adsbygoogle.pauseAdRequests=approved?0:1;
+  };
+  if(monetizationEnabled){
+    window.googlefc.callbackQueue.push({CONSENT_MODE_DATA_READY:updateAdvertising});
+  }
   const report=(message,canRetry)=>{
     if(ready||notApplicable)return;
     status.textContent=message;
@@ -36,7 +53,9 @@
     if(bannerButton)bannerButton.hidden=false;
     button.disabled=false;
     button.textContent=label;
-    status.textContent='As escolhas de publicidade são geridas pelo Google. Os anúncios continuam suspensos.';
+    status.textContent=monetizationEnabled
+      ? 'As escolhas de publicidade são geridas pelo Google.'
+      : 'As escolhas de publicidade são geridas pelo Google. Os anúncios continuam suspensos.';
   };
   window.googlefc.callbackQueue.push({CONSENT_API_READY:()=>{
     updateReady();
@@ -45,12 +64,15 @@
     // Read applicability from the real CMP; never infer location from a timeout.
     window.__tcfapi('addEventListener',0,(data,success)=>{
       if(!success||!data)return;
+      if(monetizationEnabled&&data.eventStatus==='cmpuishown')window.adsbygoogle.pauseAdRequests=1;
       if(data.gdprApplies===false){
         notApplicable=true;ready=false;retry=false;
         clearTimeout(timer);
         button.hidden=true;button.disabled=true;
         if(bannerButton)bannerButton.hidden=true;
-        status.textContent='Segundo o Google, a mensagem de consentimento europeu não se aplica a esta visita. Os anúncios continuam suspensos.';
+        status.textContent=monetizationEnabled
+          ? 'Segundo o Google, a mensagem de consentimento europeu não se aplica a esta visita.'
+          : 'Segundo o Google, a mensagem de consentimento europeu não se aplica a esta visita. Os anúncios continuam suspensos.';
       }else if(data.gdprApplies===true){
         notApplicable=false;
         updateReady();
@@ -61,6 +83,7 @@
   window.googlefc.callbackQueue.push({CONSENT_DATA_READY:updateReady});
   const openPreferences=()=>{
     if(!ready||notApplicable)return;
+    preferencesOpened=true;
     window.adsbygoogle.pauseAdRequests=1;
     window.googlefc.callbackQueue.push({CONSENT_API_READY:()=>{
       if(typeof window.googlefc.showRevocationMessage==='function')window.googlefc.showRevocationMessage();

@@ -602,13 +602,18 @@ def google_site_verification_token():
 
 @app.context_processor
 def site_context():
+    editorial_page = request.endpoint == "home" or getattr(g, "google_cmp_public_content", False)
+    google_cmp_enabled = (
+        os.getenv("GOOGLE_CMP_ENABLED", "false").strip().lower() == "true"
+        and request.method == "GET"
+        and (editorial_page or request.endpoint in {"privacy", "advertising_policy"})
+    )
     return {
         "clarity_project_id": clarity_project_id(),
-        "google_cmp_enabled": (
-            os.getenv("GOOGLE_CMP_ENABLED", "false").strip().lower() == "true"
-            and request.method == "GET"
-            and (request.endpoint in {"home", "privacy", "advertising_policy"}
-                 or getattr(g, "google_cmp_public_content", False))
+        "google_cmp_enabled": google_cmp_enabled,
+        "adsense_enabled": (
+            google_cmp_enabled and editorial_page
+            and os.getenv("ADSENSE_ENABLED", "false").strip().lower() == "true"
         ),
         "site_url": SITE_URL,
         "google_login_client_id": __import__("google_auth").client_id(),

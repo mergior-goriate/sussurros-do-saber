@@ -1,5 +1,17 @@
 # AdSense: preparação e pendências de publicação
 
+## Activação de Auto ads
+
+1. Na conta AdSense, confirmar que o domínio está pronto para apresentar anúncios, publicar a mensagem aplicável em **Privacidade e mensagens**, activar o **modo de consentimento para fins publicitários** e rever as opções regionais. A análise continua a ser gerida pelo portal.
+2. Na conta, activar **Auto ads** e rever a pré-visualização dos formatos e posições no computador e no telemóvel. Confirmar o domínio e o ID de editor que já consta de `/ads.txt`.
+3. No Coolify, definir `GOOGLE_CMP_ENABLED=true` e `ADSENSE_ENABLED=true` no serviço web e publicar a versão que inclui esta integração. Ambas começam em `false`. A segunda variável activa pedidos apenas na página inicial e em leituras públicas de artigos e revistas.
+4. Em sessões novas, verificar autorização, recusa e gestão de preferências com a mensagem oficial, incluindo os testes de região aplicável. Verificar que páginas de conta, administração, Premium e políticas não pedem anúncios. Confirmar o comportamento real da conta e do navegador antes de considerar o lançamento validado.
+5. Para interromper pedidos de anúncios e manter a gestão do consentimento disponível, definir `ADSENSE_ENABLED=false` e publicar novamente a configuração.
+
+O carregador inicia com pedidos pausados. Em páginas autorizadas, os pedidos só retomam depois de a CMP devolver estados publicitários explícitos de autorização ou não aplicação para armazenamento, dados do utilizador e personalização. Estado desconhecido, recusa, configuração incompleta ou erro conservam a pausa. Ao abrir a gestão europeia a partir do portal, os pedidos são novamente pausados nessa página e a próxima navegação lê a decisão actualizada. O AdSense continua responsável pelo tratamento dos sinais regionais e pela decisão de servir anúncios. A configuração e as verificações da conta são externas a este repositório.
+
+## Histórico da preparação
+
 Auditoria de código: 18 de Outubro de 2026. Não é certificação jurídica nem aprovação do Google.
 
 ## Corrigido neste conjunto de alterações
