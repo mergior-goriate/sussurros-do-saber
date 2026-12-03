@@ -63,7 +63,6 @@ window.sdsHasAnalyticsConsent=()=>readSiteConsent()?.analytics===true;
   if(!banner)return;
   const preferences=document.querySelector('#cookiePreferences');
   const analytics=document.querySelector('#analyticsConsent');
-  const ads=document.querySelector('#adsConsent');
   const customize=document.querySelector('#cookieCustomize');
   const accept=document.querySelector('#cookieAccept');
   const reject=document.querySelector('#cookieReject');
@@ -99,7 +98,6 @@ window.sdsHasAnalyticsConsent=()=>readSiteConsent()?.analytics===true;
     });
   };
   const persist=consent=>{
-    consent.ads=false; // Advertising is not active in this release.
     const previous=read();
     const withdrawing=previous?.analytics===true&&consent.analytics!==true;
     const secure=location.protocol==='https:'?'; Secure':'';
@@ -113,7 +111,6 @@ window.sdsHasAnalyticsConsent=()=>readSiteConsent()?.analytics===true;
   const open=()=>{
     const current=read();
     analytics.checked=Boolean(current?.analytics);
-    ads.checked=false;
     preferences.hidden=true;
     save.hidden=true;
     accept.hidden=false;
@@ -128,9 +125,9 @@ window.sdsHasAnalyticsConsent=()=>readSiteConsent()?.analytics===true;
     accept.hidden=expanded;
     customize.setAttribute('aria-expanded',String(expanded));
   });
-  accept.addEventListener('click',()=>persist({essential:true,analytics:true,ads:true,updatedAt:new Date().toISOString()}));
+  accept.addEventListener('click',()=>persist({essential:true,analytics:true,ads:false,updatedAt:new Date().toISOString()}));
   reject.addEventListener('click',()=>persist({essential:true,analytics:false,ads:false,updatedAt:new Date().toISOString()}));
-  save.addEventListener('click',()=>persist({essential:true,analytics:analytics.checked,ads:ads.checked,updatedAt:new Date().toISOString()}));
+  save.addEventListener('click',()=>persist({essential:true,analytics:analytics.checked,ads:false,updatedAt:new Date().toISOString()}));
   settings?.addEventListener('click',open);
   const current=read();
   if(current){updateGoogleConsent(current);activateOptionalScripts(current)}else open();

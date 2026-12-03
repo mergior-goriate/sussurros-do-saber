@@ -35,7 +35,10 @@ class PlatformTests(unittest.TestCase):
                 response = client.get(path)
                 self.assertEqual(response.status_code, 200)
                 self.assertIn("js/google-cmp.js", response.get_data(as_text=True))
-                self.assertIn('id="googleCmpSettings"', response.get_data(as_text=True))
+                html = response.get_data(as_text=True)
+                self.assertIn('id="googleCmpSettings"', html)
+                self.assertIn('id="googleCmpBannerSettings"', html)
+                self.assertNotIn('id="adsConsent"', html)
                 self.assertIn("fundingchoicesmessages.google.com", response.headers["Content-Security-Policy"])
             with app.app_context():
                 published = Article.public_query().first()
@@ -44,7 +47,14 @@ class PlatformTests(unittest.TestCase):
             for path in ["/artigo/nao-existe-cmp", "/admin/login", "/conta/biblioteca", "/contacto", "/artigos?q=privado"]:
                 self.assertNotIn("js/google-cmp.js", client.get(path).get_data(as_text=True))
         with patch.dict(os.environ, {"GOOGLE_CMP_ENABLED": "false"}):
-            self.assertNotIn("js/google-cmp.js", app.test_client().get("/").get_data(as_text=True))
+            client = app.test_client()
+            for path in ("/", "/en/"):
+                html = client.get(path).get_data(as_text=True)
+                self.assertNotIn("js/google-cmp.js", html)
+                self.assertNotIn('id="adsConsent"', html)
+                self.assertNotIn('id="googleCmpBannerSettings"', html)
+            self.assertIn("Permitir análise", client.get("/").get_data(as_text=True))
+            self.assertIn("Allow analytics", client.get("/en/").get_data(as_text=True))
 
     def test_adsense_verification_without_automatic_advertising(self):
         client = app.test_client()

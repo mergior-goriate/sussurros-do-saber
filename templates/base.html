@@ -18,7 +18,7 @@ gtag('consent','default',{
 <!-- Verification does not load advertising or set advertising cookies. -->
 <meta name="google-adsense-account" content="ca-pub-7920973591685812">
 {% if google_cmp_enabled %}
-<script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/google-cmp.js', v='20261018-cmp-v3') }}" defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/google-cmp.js', v='20261203-cmp-controls') }}" defer></script>
 {% endif %}
 <meta name="description" content="{% block meta_description %}{{ ui("Explore artigos de ciência, educação e investigação no Sussurros do Saber, com recursos de aprendizagem e atenção à produção científica em Moçambique e África.") }}{% endblock %}">
 <meta name="robots" content="{% block robots %}index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1{% endblock %}">
@@ -240,24 +240,26 @@ window.dataLayer.push({event:'default_consent'});
       <span class="cookie-icon" aria-hidden="true">◔</span>
       <div>
         <h2 id="cookieTitle">A sua privacidade importa</h2>
-        <p id="cookieDescription">Utilizamos armazenamento essencial para guardar preferências e proteger o funcionamento do site. As opções de análise e publicidade podem ser geridas separadamente. <a href="{{ url_for('privacy') }}">Política de Privacidade</a>.</p>
+        <p id="cookieDescription">Utilizamos armazenamento essencial para guardar preferências e proteger o funcionamento do site. Pode escolher se permite a análise do site. <a href="{{ url_for('privacy') }}">Política de Privacidade</a>.</p>
       </div>
     </div>
     <div id="cookiePreferences" class="cookie-preferences" hidden>
       <label><span><strong>Essenciais</strong><small>Necessários para segurança, sessão e preferências.</small></span><input type="checkbox" checked disabled></label>
       <label><span><strong>Análise e desempenho</strong><small>Permite estatísticas, mapas de cliques e gravações de sessões com campos de formulário mascarados.</small></span><input id="analyticsConsent" type="checkbox"></label>
-      <label><span><strong>Publicidade</strong><small>Anúncios suspensos. Esta opção só ficará disponível após configurar o consentimento para publicidade.</small></span><input id="adsConsent" type="checkbox" disabled></label>
     </div>
     <div class="cookie-actions">
+      {% if google_cmp_enabled %}
+      <button id="googleCmpBannerSettings" class="cookie-secondary" type="button" hidden>Gerir consentimento de publicidade</button>
+      {% endif %}
       <button id="cookieReject" class="cookie-secondary" type="button">Recusar não essenciais</button>
       <button id="cookieCustomize" class="cookie-secondary" type="button" aria-expanded="false" aria-controls="cookiePreferences">Personalizar</button>
       <button id="cookieSave" class="cookie-primary" type="button" hidden>Guardar escolhas</button>
-      <button id="cookieAccept" class="cookie-primary" type="button">Aceitar todos</button>
+      <button id="cookieAccept" class="cookie-primary" type="button">Permitir análise</button>
     </div>
   </div>
 </section>
 <button id="backToTop" class="back-to-top" type="button" aria-label="Voltar ao topo" title="Voltar ao topo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 13 6-6 6 6"/><path d="M12 7v11"/></svg></button>
-<script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/main.js',v='20261125-video-consent') }}" defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/main.js',v='20261203-cookie-controls') }}" defer></script>
 {% if request.endpoint == 'contact' %}<script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/pages.js',v='20260930-contact') }}" defer></script>{% endif %}
 <script nonce="{{ csp_nonce }}">
 (()=>{let assistantLoaded=false,animationsLoaded=false;
