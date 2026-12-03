@@ -6,6 +6,7 @@
   'use strict';
   const button=document.getElementById('googleCmpSettings');
   const status=document.getElementById('googleCmpStatus');
+  const bannerButton=document.getElementById('googleCmpBannerSettings');
   if(!button||!status||window.sdsGoogleCmpBootstrapped)return;
   window.sdsGoogleCmpBootstrapped=true;
   window.adsbygoogle=window.adsbygoogle||[];
@@ -32,6 +33,7 @@
     ready=true;retry=false;
     clearTimeout(timer);
     button.hidden=false;
+    if(bannerButton)bannerButton.hidden=false;
     button.disabled=false;
     button.textContent=label;
     status.textContent='As escolhas de publicidade são geridas pelo Google. Os anúncios continuam suspensos.';
@@ -47,6 +49,7 @@
         notApplicable=true;ready=false;retry=false;
         clearTimeout(timer);
         button.hidden=true;button.disabled=true;
+        if(bannerButton)bannerButton.hidden=true;
         status.textContent='Segundo o Google, a mensagem de consentimento europeu não se aplica a esta visita. Os anúncios continuam suspensos.';
       }else if(data.gdprApplies===true){
         notApplicable=false;
@@ -56,14 +59,18 @@
   }});
   // Methods may become available after the framework API or after a slow response.
   window.googlefc.callbackQueue.push({CONSENT_DATA_READY:updateReady});
-  button.addEventListener('click',()=>{
-    if(retry){window.location.reload();return}
+  const openPreferences=()=>{
     if(!ready||notApplicable)return;
     window.adsbygoogle.pauseAdRequests=1;
     window.googlefc.callbackQueue.push({CONSENT_API_READY:()=>{
       if(typeof window.googlefc.showRevocationMessage==='function')window.googlefc.showRevocationMessage();
     }});
+  };
+  button.addEventListener('click',()=>{
+    if(retry){window.location.reload();return}
+    openPreferences();
   });
+  bannerButton?.addEventListener('click',openPreferences);
   // Current AdSense tags initialise Auto ads themselves. Do not queue the legacy
   // enable_page_level_ads command: it causes a duplicate-configuration TagError.
   const script=document.createElement('script');

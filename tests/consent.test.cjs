@@ -23,12 +23,13 @@ test('malformed cookie fails closed',()=>{
 
 function cmpHarness(){
  const button={disabled:true,textContent:'Gerir consentimento de publicidade',addEventListener(name,callback){this[name]=callback}};
+ const bannerButton={hidden:true,addEventListener(name,callback){this[name]=callback}};
  const status={textContent:''};
  let external,timer,reloads=0;
- const context={window:{location:{reload(){reloads++}}},document:{getElementById(id){return id==='googleCmpSettings'?button:status},createElement(){return {addEventListener(name,callback){this[name]=callback}}},head:{appendChild(script){assert.equal(context.window.adsbygoogle.pauseAdRequests,1);external=script}}},setTimeout(callback){timer=callback;return 1},clearTimeout(){}};
+ const context={window:{location:{reload(){reloads++}}},document:{getElementById(id){return {googleCmpSettings:button,googleCmpBannerSettings:bannerButton,googleCmpStatus:status}[id]??null},createElement(){return {addEventListener(name,callback){this[name]=callback}}},head:{appendChild(script){assert.equal(context.window.adsbygoogle.pauseAdRequests,1);external=script}}},setTimeout(callback){timer=callback;return 1},clearTimeout(){}};
  vm.createContext(context);
  vm.runInContext(fs.readFileSync('static/js/google-cmp.js','utf8'),context);
- return {context,button,status,external,timeout:()=>timer(),reloads:()=>reloads};
+ return {context,button,bannerButton,status,external,timeout:()=>timer(),reloads:()=>reloads};
 }
 test('CMP loads the current tag once while paused without legacy Auto ads commands',()=>{
  const h=cmpHarness();
@@ -43,11 +44,16 @@ test('CMP loads the current tag once while paused without legacy Auto ads comman
  assert.equal(revoked,0);
  googlefc.callbackQueue.at(-1).CONSENT_API_READY();
  assert.equal(revoked,1);
+ assert.equal(h.bannerButton.hidden,false);
+ h.bannerButton.click();
+ googlefc.callbackQueue.at(-1).CONSENT_API_READY();
+ assert.equal(revoked,2);
  assert.equal(h.context.window.adsbygoogle.pauseAdRequests,1);
 });
 test('network error allows manual retry without unpausing ads',()=>{
  const h=cmpHarness();h.external.error();
  assert.match(h.status.textContent,/Não foi possível carregar/);
+ assert.equal(h.bannerButton.hidden,true);
  assert.equal(h.button.disabled,false);h.button.click();
  assert.equal(h.reloads(),1);
  assert.equal(h.context.window.adsbygoogle.pauseAdRequests,1);
@@ -71,7 +77,8 @@ test('non-European applicability must come from CMP, not a timeout',()=>{
  h.context.window.__tcfapi=(command,version,cb)=>{assert.equal(command,'addEventListener');assert.equal(version,0);callback=cb};
  googlefc.callbackQueue[0].CONSENT_API_READY();
  callback({gdprApplies:false},true);h.timeout();
- assert.equal(h.button.hidden,true);assert.equal(h.button.disabled,true);
+ assert.equal(h.button.hidden,true);
+ assert.equal(h.bannerButton.hidden,true);assert.equal(h.button.disabled,true);
  assert.match(h.status.textContent,/não se aplica/);
  h.button.click();assert.equal(h.reloads(),0);
  assert.equal(h.context.window.adsbygoogle.pauseAdRequests,1);
