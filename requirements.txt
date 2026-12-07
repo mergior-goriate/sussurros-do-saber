@@ -10,11 +10,11 @@ Markdown==3.11.4
 bleach==6.4.0
 Flask-Limiter==4.1.1
 redis>=8.2.0,<9
-reportlab==5.1.2
+reportlab==5.1.3
 
 
 beautifulsoup4==4.15.0
-svglib==2.4.0
+svglib==2.5.0
 
 pypdf>=7.2.0,<8
 
