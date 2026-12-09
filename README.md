@@ -223,6 +223,8 @@ A newsletter reutiliza o cadastro de subscritores e a fila SMTP. O painel permit
 
 O site contém Sobre, Contacto, Serviços, Edição científica, Termos e condições, Privacidade, Acessibilidade, Política de correcções, Políticas editoriais e Diretrizes para autores. As políticas editoriais e diretrizes aceitam conteúdo do painel; as restantes páginas usam os seus templates.
 
+A política de actualizações após a publicação usa `/politica-de-correcoes` e a versão inglesa `/en/politica-de-correcoes`. Depois da publicação, esta página pode ser registada na Crossref com um DOI próprio e referenciada nos metadados Crossmark dos artigos abrangidos.
+
 Há canonical, metadados de partilha, dados estruturados nas páginas aplicáveis, sitemap, robots, RSS de artigos e `ads.txt`. O RSS não é um feed completo de submissões/revistas. O sitemap reúne as páginas públicas previstas no código, artigos, autores e revistas publicados. O domínio canónico padrão é `https://www.sussurrosdosaber.com`; o domínio sem `www` recebe redireccionamento permanente 308, preservando caminho e parâmetros.
 
 A existência de `ads.txt`, tags de verificação ou integração GTM não comprova aprovação comercial, indexação ou tráfego medido.
