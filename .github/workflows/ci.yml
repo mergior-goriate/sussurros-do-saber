@@ -35,6 +35,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
+      PYTHONFAULTHANDLER: '1'
       PGHOST: postgres
       PGUSER: postgres
       PGPASSWORD: fixture-only-password

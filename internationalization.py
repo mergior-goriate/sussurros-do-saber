@@ -305,8 +305,10 @@ def choose(locale):
             from urllib.parse import parse_qsl
             params = [(key, value) for key, value in parse_qsl(parts.query) if key in {'tema', 'page'}]
             if target is None:
-                params.append(('idioma_indisponivel', locale))
-                return redirect(parts.path + '?' + urlencode(params), 302)
+                return redirect(url_for(
+                    'news.detail', slug=args['slug'], _language=args.get('_language'),
+                    _external=False, idioma_indisponivel=locale, **dict(reversed(params)),
+                ), 302)
             if params:
                 target += '?' + urlencode(params)
         elif endpoint == 'videos.detail' and target is None:
