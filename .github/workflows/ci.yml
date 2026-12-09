@@ -88,6 +88,15 @@ jobs:
         run: |
           /tmp/drill/bin/python -m unittest discover -s tests -p 'test_smart_search.py' -v
           /tmp/drill/bin/python -m unittest discover -s tests -p 'test_scientific_search.py' -v
+      - name: Verify the public API on PostgreSQL
+        env:
+          DATABASE_URL: postgresql://postgres:fixture-only-password@postgres/public_api_fixture
+          PUBLIC_API_TEST_DATABASE_URL: postgresql://postgres:fixture-only-password@postgres/public_api_fixture
+          SECRET_KEY: isolated-public-api-test-secret
+        run: |
+          createdb public_api_fixture
+          /tmp/drill/bin/alembic upgrade head
+          /tmp/drill/bin/python -m unittest discover -s tests -p 'test_public_api.py' -v
       - name: Restore synthetic archive and verify production fixture is unchanged
         run: |
           createdb sussurros_fixture

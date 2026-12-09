@@ -1,0 +1,906 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Sussurros do Saber — API pública",
+    "version": "1.0.0",
+    "description": "API de leitura, sem autenticação. Use HTTPS. Atribua os conteúdos ao Sussurros do Saber com ligação ao URL canónico. Consulte sempre antes de reutilizar metadados. Sem garantia de disponibilidade. Catálogo e detalhes: 60 pedidos/minuto e 600/hora por IP, partilhados entre as rotas. Saúde e documentação: 30 pedidos/minuto por rota. Conteúdo editorial público e efectivo, sem corpo ou dados de conta. DOI apenas após confirmação de registo em produção. Não há CORS público."
+  },
+  "servers": [
+    {
+      "url": "https://www.sussurrosdosaber.com"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/api/v1/articles": {
+      "get": {
+        "summary": "Listar artigos públicas",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/lang"
+          },
+          {
+            "$ref": "#/components/parameters/category"
+          },
+          {
+            "$ref": "#/components/parameters/q"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/per_page"
+          },
+          {
+            "$ref": "#/components/parameters/sort"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página do catálogo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/List"
+                },
+                "example": {
+                  "success": true,
+                  "data": [],
+                  "meta": {
+                    "api_version": "v1"
+                  },
+                  "pagination": {
+                    "page": 1,
+                    "per_page": 20,
+                    "total": 0,
+                    "total_pages": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "405": {
+            "$ref": "#/components/responses/HTTP405"
+          },
+          "414": {
+            "$ref": "#/components/responses/HTTP414"
+          },
+          "429": {
+            "$ref": "#/components/responses/HTTP429"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      }
+    },
+    "/api/v1/articles/{public_id}": {
+      "get": {
+        "summary": "Consultar publicação pública",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/public_id"
+          },
+          {
+            "$ref": "#/components/parameters/lang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Informação autorizada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detail"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "public_id": "5f4e3d2c-1b0a-4c5e-9f00-0123456789ab",
+                    "type": "article",
+                    "title": "Publicação de exemplo",
+                    "abstract": "Resumo público de exemplo.",
+                    "author": {
+                      "name": "Nome público"
+                    },
+                    "category": null,
+                    "published_at": "2026-12-09T10:00:00Z",
+                    "language": "pt",
+                    "canonical_url": "https://www.sussurrosdosaber.com/artigo/exemplo",
+                    "doi": null,
+                    "cover_image": null
+                  },
+                  "meta": {
+                    "api_version": "v1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "405": {
+            "$ref": "#/components/responses/HTTP405"
+          },
+          "414": {
+            "$ref": "#/components/responses/HTTP414"
+          },
+          "429": {
+            "$ref": "#/components/responses/HTTP429"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      }
+    },
+    "/api/v1/news": {
+      "get": {
+        "summary": "Listar notícias públicas",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/lang"
+          },
+          {
+            "$ref": "#/components/parameters/category"
+          },
+          {
+            "$ref": "#/components/parameters/q"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/per_page"
+          },
+          {
+            "$ref": "#/components/parameters/sort"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página do catálogo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/List"
+                },
+                "example": {
+                  "success": true,
+                  "data": [],
+                  "meta": {
+                    "api_version": "v1"
+                  },
+                  "pagination": {
+                    "page": 1,
+                    "per_page": 20,
+                    "total": 0,
+                    "total_pages": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "405": {
+            "$ref": "#/components/responses/HTTP405"
+          },
+          "414": {
+            "$ref": "#/components/responses/HTTP414"
+          },
+          "429": {
+            "$ref": "#/components/responses/HTTP429"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      }
+    },
+    "/api/v1/news/{public_id}": {
+      "get": {
+        "summary": "Consultar publicação pública",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/public_id"
+          },
+          {
+            "$ref": "#/components/parameters/lang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Informação autorizada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detail"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "public_id": "5f4e3d2c-1b0a-4c5e-9f00-0123456789ab",
+                    "type": "news",
+                    "title": "Publicação de exemplo",
+                    "abstract": "Resumo público de exemplo.",
+                    "author": {
+                      "name": "Nome público"
+                    },
+                    "category": null,
+                    "published_at": "2026-12-09T10:00:00Z",
+                    "language": "pt",
+                    "canonical_url": "https://www.sussurrosdosaber.com/noticias/exemplo",
+                    "doi": null,
+                    "cover_image": null
+                  },
+                  "meta": {
+                    "api_version": "v1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "405": {
+            "$ref": "#/components/responses/HTTP405"
+          },
+          "414": {
+            "$ref": "#/components/responses/HTTP414"
+          },
+          "429": {
+            "$ref": "#/components/responses/HTTP429"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "summary": "Verificar disponibilidade",
+        "responses": {
+          "200": {
+            "description": "Base acessível.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "status": "ok"
+                  },
+                  "meta": {
+                    "api_version": "v1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "405": {
+            "$ref": "#/components/responses/HTTP405"
+          },
+          "414": {
+            "$ref": "#/components/responses/HTTP414"
+          },
+          "429": {
+            "$ref": "#/components/responses/HTTP429"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "summary": "Contrato OpenAPI em JSON",
+        "responses": {
+          "200": {
+            "description": "Especificação OpenAPI.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "405": {
+            "$ref": "#/components/responses/HTTP405"
+          },
+          "414": {
+            "$ref": "#/components/responses/HTTP414"
+          },
+          "429": {
+            "$ref": "#/components/responses/HTTP429"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      }
+    },
+    "/api/docs": {
+      "get": {
+        "summary": "Documentação para consumidores",
+        "responses": {
+          "200": {
+            "description": "Página HTML.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "405": {
+            "$ref": "#/components/responses/HTTP405"
+          },
+          "414": {
+            "$ref": "#/components/responses/HTTP414"
+          },
+          "429": {
+            "$ref": "#/components/responses/HTTP429"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "List": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Publication"
+            },
+            "maxItems": 100
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "api_version": {
+                "type": "string",
+                "enum": [
+                  "v1"
+                ]
+              }
+            },
+            "required": [
+              "api_version"
+            ],
+            "additionalProperties": false
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "per_page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total_pages": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "page",
+              "per_page",
+              "total",
+              "total_pages"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta",
+          "pagination"
+        ],
+        "additionalProperties": false
+      },
+      "Detail": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/Publication"
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "api_version": {
+                "type": "string",
+                "enum": [
+                  "v1"
+                ]
+              }
+            },
+            "required": [
+              "api_version"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "api_version": {
+                "type": "string",
+                "enum": [
+                  "v1"
+                ]
+              }
+            },
+            "required": [
+              "api_version"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "success",
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "Publication": {
+        "type": "object",
+        "properties": {
+          "public_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "article",
+              "news"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "abstract": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "author": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "category": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "pt",
+              "en"
+            ]
+          },
+          "canonical_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "doi": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 180
+          },
+          "cover_image": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          }
+        },
+        "required": [
+          "public_id",
+          "type",
+          "title",
+          "abstract",
+          "author",
+          "category",
+          "published_at",
+          "language",
+          "canonical_url",
+          "doi",
+          "cover_image"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "HTTP400": {
+        "description": "Parâmetro inválido.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "INVALID_PARAMETER",
+                "message": "Parâmetro inválido."
+              }
+            }
+          }
+        }
+      },
+      "HTTP404": {
+        "description": "Publicação ou recurso indisponível.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "NOT_FOUND",
+                "message": "Publicação ou recurso indisponível."
+              }
+            }
+          }
+        }
+      },
+      "HTTP405": {
+        "description": "Método não permitido.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "METHOD_NOT_ALLOWED",
+                "message": "Método não permitido."
+              }
+            }
+          }
+        }
+      },
+      "HTTP414": {
+        "description": "O endereço excede o limite permitido.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "URI_TOO_LONG",
+                "message": "O endereço excede o limite permitido."
+              }
+            }
+          }
+        }
+      },
+      "HTTP429": {
+        "description": "Limite temporário de pedidos atingido.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "RATE_LIMITED",
+                "message": "Limite temporário de pedidos atingido."
+              }
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Segundos de espera."
+          }
+        }
+      },
+      "HTTP500": {
+        "description": "O serviço encontrou um erro interno.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "INTERNAL_ERROR",
+                "message": "O serviço encontrou um erro interno."
+              }
+            }
+          }
+        }
+      },
+      "HTTP503": {
+        "description": "O serviço está temporariamente indisponível.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "UNAVAILABLE",
+                "message": "O serviço está temporariamente indisponível."
+              }
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "lang": {
+        "name": "lang",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "pt",
+            "en"
+          ],
+          "default": "pt"
+        },
+        "description": "Selecção explícita. Sem fallback entre idiomas."
+      },
+      "category": {
+        "name": "category",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,89}$"
+        },
+        "description": "Slug da categoria do portal. Conteúdo sem categoria fica fora do filtro."
+      },
+      "q": {
+        "name": "q",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": "Correspondência textual no título e resumo."
+      },
+      "page": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "description": "Página numérica."
+      },
+      "per_page": {
+        "name": "per_page",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "description": "Resultados por página."
+      },
+      "sort": {
+        "name": "sort",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "newest",
+            "oldest"
+          ],
+          "default": "newest"
+        },
+        "description": "Data de publicação, depois UUID ascendente."
+      },
+      "public_id": {
+        "name": "public_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "Identificador da API."
+      }
+    }
+  }
+}

@@ -214,7 +214,7 @@ def ads_txt():
 @app.before_request
 def publish_due_scheduled_articles():
     """Publica aprovações pendentes e agendamentos cujo horário já chegou."""
-    if not app.config["PUBLISH_SCHEDULED_ON_REQUEST"]:
+    if not app.config["PUBLISH_SCHEDULED_ON_REQUEST"] or is_public_api_path(request.path):
         return
     if request.endpoint != "static" and request.path not in {"/favicon.ico", "/healthz", "/ads.txt", "/robots.txt", "/790c8a9d2960414f923b2ccf49e86d72.txt"}:
         Article.publish_due_scheduled()
@@ -1805,6 +1805,9 @@ def prepare_initial_data():
 
 from internationalization import install as install_internationalization
 install_internationalization(app)
+
+from public_api import install as install_public_api, is_api_path as is_public_api_path
+install_public_api(app, SITE_URL)
 
 from indexnow_service import install_indexnow
 
