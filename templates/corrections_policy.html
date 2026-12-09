@@ -1,7 +1,6 @@
 {% extends 'base.html' %}
-{% set english = language == 'en' %}
-{% set policy_title = 'Post-publication updates policy' if english else 'Política de actualizações após a publicação' %}
-{% set policy_description = 'How Sussurros do Saber handles corrections, expressions of concern, retractions and withdrawals.' if english else 'Como o Sussurros do Saber trata correcções, expressões de preocupação, retractações e retiradas.' %}
+{% set policy_title = ui('Política de actualizações após a publicação') %}
+{% set policy_description = ui('Como o Sussurros do Saber trata correcções, expressões de preocupação, retractações e retiradas.') %}
 {% block meta_description %}{{ policy_description }}{% endblock %}
 {% block title %}{{ policy_title }} — Sussurros do Saber{% endblock %}
 
@@ -13,22 +12,7 @@
   </div>
 </section>
 <article class="max-w-4xl mx-auto px-4 legal-content">
-  {% if english %}
-  <p>This policy applies to content published on the Sussurros do Saber portal and in its scientific journal. The editorial team assesses reports and decides what action to take.</p>
-
-  <h2>Reporting a problem</h2>
-  <p>Readers, authors and reviewers can use the <a href="{{ url_for('contact') }}">contact page</a> to identify the publication by its link or DOI, explain which passage or result is in question and provide supporting sources when available. The editorial team reviews the evidence, may ask the authors for clarification and may consult independent specialists where needed.</p>
-
-  <h2>Corrections and expressions of concern</h2>
-  <p>Spelling and formatting errors that leave the meaning intact may be corrected directly. A substantive correction is accompanied by a dated notice explaining what changed. The corrected version indicates the update, and the notice identifies the publication. If a credible concern could materially affect the reliability of a publication and requires further investigation, the editorial team may issue an expression of concern. The outcome will be recorded once the assessment is complete.</p>
-
-  <h2>Retractions and withdrawals</h2>
-  <p>A publication may be retracted if serious error or substantiated misconduct makes its findings unreliable, or if grounds such as plagiarism or unethical research warrant retraction. A dated notice explains the reasons as far as circumstances allow. The original publication ordinarily remains accessible and visibly marked as retracted. Where keeping the full text online would pose a serious risk to privacy or safety, or where removal is legally required, access to the affected content may be restricted. When permitted, the landing page, DOI and a notice explaining the decision remain available.</p>
-
-  <h2>Publication notices and Crossmark</h2>
-  <p>Notices are linked to the publication they concern. For publications covered by Crossmark, the editorial team promptly registers relevant updates with Crossref and links them to the original DOI. Where a Crossmark button is displayed, readers can use it to check the publication status recorded with Crossref.</p>
-  {% else %}
-  <p>Esta política aplica-se aos conteúdos publicados no portal Sussurros do Saber e na sua revista científica. A equipa editorial avalia as comunicações recebidas e decide que medida tomar.</p>
+    <p>Esta política aplica-se aos conteúdos publicados no portal Sussurros do Saber e na sua revista científica. A equipa editorial avalia as comunicações recebidas e decide que medida tomar.</p>
 
   <h2>Como comunicar um problema</h2>
   <p>Leitores, autores e revisores podem usar a <a href="{{ url_for('contact') }}">página de contacto</a> para identificar a publicação pela sua ligação ou DOI, indicar o trecho ou resultado em causa e apresentar fontes de verificação, quando disponíveis. A equipa editorial analisa os elementos apresentados, pode pedir esclarecimentos aos autores e, se necessário, consultar especialistas independentes.</p>
@@ -41,6 +25,6 @@
 
   <h2>Notas editoriais e Crossmark</h2>
   <p>As notas ficam ligadas à publicação a que se referem. Para as publicações abrangidas pelo Crossmark, a equipa editorial comunica prontamente à Crossref as actualizações relevantes e associa-as ao DOI original. Quando o botão Crossmark estiver disponível, os leitores podem usá-lo para consultar o estado da publicação registado na Crossref.</p>
-  {% endif %}
+
 </article>
 {% endblock %}
