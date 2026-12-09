@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% from 'admin/doi_field.html' import doi_field %}
 {% block title %}{{ 'Editar artigo' if article.id else 'Novo artigo' }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{{ url_for('static',filename='css/article-editor-layout.css',v='20261101-editor-layout') }}"><link rel="stylesheet" href="{{ url_for('static',filename='css/article-scheduling.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/article-headings.css', v='20261022-headings') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/editorial-typography.css', v='20261101-box-colors') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/article-history.css',v='20261019-autosave-v1') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/article-backgrounds.css', v='20261021-v1') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/article-covers.css', v='20261021-v1') }}">{% endblock %}
 {% block content %}
@@ -104,7 +105,7 @@
       <header class="editor-section-heading"><span class="editor-section-number" aria-hidden="true">03</span><div><h2 id="articleReferencesTitle">Referências e indexação</h2><p>Documente as fontes e facilite a descoberta do artigo.</p></div></header>
     <label>Referências bibliográficas<textarea name="references" maxlength="100000" rows="8" placeholder="## Referências&#10;&#10;1. Autor. Título. Revista...&#10;2. DOI: https://doi.org/...">{{ request.form.get('references', article.references or '') }}</textarea><small>Aceita Markdown. Inclua DOI ou URL quando disponíveis.</small></label>
     <div class="editor-two-column"><label>Palavras-chave<input name="keywords" maxlength="500" value="{{ request.form.get('keywords', article.keywords or '') }}" placeholder="biologia, microbiologia, educação"></label>
-    <label>DOI<input name="doi" maxlength="180" value="{{ request.form.get('doi', article.doi or '') }}" placeholder="10.xxxx/xxxxx"></label>
+    {{ doi_field(request.form.get('doi', article.doi or ''), 'artigo') }}
     </div></section>
     <section class="editor-card" id="articleCover" aria-labelledby="articleCoverTitle">
       <header class="editor-section-heading"><span class="editor-section-number" aria-hidden="true">04</span><div><h2 id="articleCoverTitle">Imagem e vídeo de capa</h2><p>Escolha a apresentação visual da publicação.</p></div></header>
@@ -167,4 +168,5 @@
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/article-autosave.js', v='20261019-autosave-v1') }}" defer></script>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/article-cover-player.js',v='20261021-v1') }}" defer></script>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/article-editor-layout.js',v='20261101-editor-layout') }}" defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/admin-doi.js') }}" defer></script>
 {% endblock %}
