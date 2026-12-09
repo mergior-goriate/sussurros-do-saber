@@ -79,6 +79,31 @@ class MigrationTests(unittest.TestCase):
                 self.assertEqual(connection.execute(text('SELECT cover_mode FROM article WHERE id=2')).scalar(),'video_animated')
             engine.dispose()
 
+    def test_public_api_upgrade_backfills_ids_without_replacing_them(self):
+        from uuid import UUID
+
+        with tempfile.TemporaryDirectory() as directory:
+            url = "sqlite:///" + str(Path(directory) / "public-api.db")
+            engine = create_engine(url)
+            with engine.begin() as connection:
+                for table in ("article", "journal", "news_version"):
+                    connection.exec_driver_sql(f"CREATE TABLE {table} (id INTEGER PRIMARY KEY)")
+                    connection.exec_driver_sql(f"INSERT INTO {table} VALUES (1), (2)")
+                connection.exec_driver_sql("CREATE TABLE alembic_version (version_num VARCHAR(32) PRIMARY KEY)")
+                connection.exec_driver_sql("INSERT INTO alembic_version VALUES ('20261209_26')")
+            def ids():
+                with engine.connect() as connection:
+                    return [UUID(value) for table in ("article", "journal", "news_version")
+                            for value in connection.exec_driver_sql(
+                                f"SELECT public_id FROM {table} ORDER BY id"
+                            ).scalars()]
+            self.run_migration(url)
+            first = ids()
+            self.assertEqual(len(set(first)), 6)
+            self.run_migration(url)
+            self.assertEqual(ids(), first)
+            engine.dispose()
+
     def run_migration(self, url):
         with patch.dict(os.environ, {"DATABASE_URL": url}):
             command.upgrade(Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")), "head")
@@ -91,7 +116,7 @@ class MigrationTests(unittest.TestCase):
             engine = create_engine(url)
             with engine.connect() as connection:
                 self.assertTrue({"admin_user", "author", "category", "journal", "article", "comment", "subscriber", "contact_message", "newsletter_plan", "translation_limit_setting", "translation_limit_change", "news_story", "news_version", "science_video", "video_playback", "automation_operator", "automation_run", "automation_alert", "automation_discovery"}.issubset(inspect(connection).get_table_names()))
-                self.assertEqual(connection.execute(text("SELECT version_num FROM alembic_version")).scalar(), "20261209_26")
+                self.assertEqual(connection.execute(text("SELECT version_num FROM alembic_version")).scalar(), "20261209_27")
                 self.assertEqual(connection.execute(text("SELECT count(*) FROM automation_operator WHERE NOT enabled")).scalar(), 5)
                 columns={column['name']:column for column in inspect(connection).get_columns('article_workflow')}
                 self.assertTrue(columns['owner_id']['nullable'])

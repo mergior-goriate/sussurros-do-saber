@@ -1,3 +1,4 @@
+from uuid import uuid4
 from datetime import datetime, timezone
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import or_, and_
@@ -80,6 +81,7 @@ class Category(db.Model):
 
 class Journal(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+    public_id = db.Column(db.Uuid, default=uuid4, index=True, unique=True)
     article_title = db.Column(db.String(300), default="")
     article_title_en = db.Column(db.String(300), default="")
     corresponding_author = db.Column(db.Text, default="")
@@ -148,6 +150,7 @@ class EditorialPolicy(db.Model):
 
 class Article(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+    public_id = db.Column(db.Uuid, default=uuid4, index=True, unique=True)
     title = db.Column(db.String(240), nullable=False)
     slug = db.Column(db.String(260), unique=True, nullable=False)
     summary = db.Column(db.Text, nullable=False)
@@ -260,10 +263,13 @@ class Article(db.Model):
         return changed
 
     @classmethod
+    def public_clause(cls):
+        return cls.status == "published"
+
+    @classmethod
     def public_query(cls):
-        # Artigos futuros/programados nunca entram nas consultas públicas.
         # publish_due_scheduled() converte os vencidos antes de cada pedido.
-        return cls.query.filter(cls.status == "published")
+        return cls.query.filter(cls.public_clause())
 
     @classmethod
     def public_card_query(cls):

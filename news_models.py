@@ -1,5 +1,6 @@
 """Editorial identity and independently published versions of science news."""
 from datetime import timezone
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 from sqlalchemy.orm import joinedload
 
@@ -25,6 +26,7 @@ class NewsVersion(db.Model):
     )
 
     id = db.Column(db.Integer, primary_key=True)
+    public_id = db.Column(db.Uuid, default=uuid4, index=True, unique=True)
     story_id = db.Column(db.Integer, db.ForeignKey('news_story.id'), nullable=False)
     language = db.Column(db.String(2), nullable=False)
     slug = db.Column(db.String(160), nullable=False)
@@ -58,10 +60,14 @@ class NewsVersion(db.Model):
     related_article = db.relationship('Article')
 
     @classmethod
+    def public_clause(cls, language):
+        return db.and_(cls.language == language, cls.status == 'published', cls.published_at <= utcnow())
+
+    @classmethod
     def public(cls, language):
-        return cls.query.filter_by(language=language, status='published').filter(
-            cls.published_at <= utcnow(),
-        ).options(joinedload(cls.author), joinedload(cls.category))
+        return cls.query.filter(cls.public_clause(language)).options(
+            joinedload(cls.author), joinedload(cls.category),
+        )
 
     @property
     def published_date(self):
