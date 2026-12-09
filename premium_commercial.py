@@ -1,7 +1,6 @@
 """Approved product identities and price calculations in minor currency units."""
 from decimal import Decimal, ROUND_HALF_UP
 from flask import abort
-from models import db
 from premium_models import PremiumPlan
 
 TIERS = {'legacy': 'Plano anterior', 'pro': 'Pró', 'max': 'Max'}

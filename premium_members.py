@@ -2,13 +2,12 @@
 from datetime import timedelta
 from functools import wraps
 from flask import abort, flash, redirect, render_template, request, session, url_for
-from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 from admin import validate_csrf
 from extensions import limiter
 from models import db, utcnow
-from premium_models import (PremiumAccessHistory, PremiumEnrollment, PremiumServiceRequest,
+from premium_models import (PremiumEnrollment, PremiumServiceRequest,
     PremiumSubscription, PremiumContent, PremiumProgress, PremiumCertificate, PremiumEvent, PremiumRegistration, PremiumFile)
 from premium_access import can, required
 from premium_resources import detail, reader, visible_clause, parse_local
@@ -26,11 +25,6 @@ def in_grace(sub, now=None):
     # Kept for compatibility with existing callers. Renewal reminders do not
     # extend the authorised subscription period.
     return False
-
-
-def previously_accessed(sub, item):
-    history = db.session.get(PremiumAccessHistory,(sub.owner_id,item.id))
-    return bool(history and history.first_access_at < sub.ends_at)
 
 
 def can_access(sub, item, resource, now=None, allow_grace=True):
@@ -165,8 +159,7 @@ def install_members(public, admin):
     @limiter.limit('20 per hour')
     def enroll_course(ident):
         validate_csrf()
-        from premium import subscription_for, entitled, audit
-        from premium_features import progress_for
+        from premium import subscription_for, entitled
         from premium_resources import require_access
         account=reader();item=db.get_or_404(PremiumContent,ident)
         resource=require_access(item,allow_grace=False)

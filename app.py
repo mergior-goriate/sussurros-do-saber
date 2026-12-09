@@ -1,7 +1,6 @@
 from flask import Flask, Response, g, jsonify, redirect, render_template, request, session, url_for
 from io import BytesIO
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 from xml.sax.saxutils import escape
@@ -16,14 +15,13 @@ from functools import lru_cache
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from html import escape as html_escape, unescape as html_unescape
-from urllib.parse import parse_qs, quote, unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 import bleach
 import click
-import markdown
 from article_notes import render_notes_markdown, allowed_markdown_attribute, decorate_notes
 import math
 from markupsafe import Markup
-from sqlalchemy import case, inspect, or_, text
+from sqlalchemy import case, inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import load_only
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -37,7 +35,7 @@ from editorial_content import DROP_CAP_MARKER, DROP_CAP_PATTERN, prepare_guideli
 from admin import admin_bp, login_required, slugify, validate_csrf
 from extensions import limiter
 from request_values import DatabaseIdConverter, pagination_page
-from models import AdminUser, Article, Author, Category, Comment, ContactMessage, Journal, Subscriber, EditorialPolicy, db, utcnow
+from models import AdminUser, Article, Author, Category, Comment, ContactMessage, Journal, Subscriber, EditorialPolicy, db
 
 app = Flask(__name__)
 app.jinja_env.globals["drop_cap_pattern"] = DROP_CAP_PATTERN

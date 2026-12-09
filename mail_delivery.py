@@ -392,7 +392,7 @@ def transmit(ident,attempt_id,smtp_factory=None):
         if subscriber:
             db.session.refresh(subscriber)
             if not subscriber.active or subscriber.email!=row.recipient:
-                p=policy(lock=True);a=db.session.get(Attempt,attempt_id)
+                policy(lock=True);a=db.session.get(Attempt,attempt_id)
                 row.status,row.last_error,row.claim_token='cancelled','Inscrição inactiva antes do envio.',None
                 a.outcome,a.finished_at,a.reason='cancelled',utcnow(),row.last_error
                 audit('recipient.cancelled',row.id);db.session.commit();return

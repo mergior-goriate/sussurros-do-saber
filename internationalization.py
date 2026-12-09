@@ -1,11 +1,10 @@
 """Explicit locale URLs and additive public presentation; never rewrite manuscripts."""
-import hashlib
 import os
 from urllib.parse import urlsplit, urlencode
 from flask import (Blueprint, abort, before_render_template, current_app, g, has_request_context,
-                   redirect, render_template, request, url_for)
+                   redirect, request, url_for)
 from sqlalchemy import select
-from models import db, Article, utcnow
+from models import db, Article
 from translation_models import InterfaceTranslation, ContentTranslation, TranslationVersion
 from translation_service import published as load_published, stale
 from i18n_catalog import EN
@@ -95,14 +94,6 @@ def interface_ready():
 def path_alternates(path):
     endpoint,args=current_app.url_map.bind_to_environ(request.environ).match(path,method='GET')
     return alternate_links(endpoint,**args)
-
-
-def translated_match(kind,query,source_column):
-    return db.exists(db.select(TranslationVersion.id).join(ContentTranslation,
-        db.and_(ContentTranslation.id==TranslationVersion.translation_id,
-                ContentTranslation.published_version==TranslationVersion.number)).where(
-        ContentTranslation.kind==kind,ContentTranslation.source_id==source_column,
-        db.cast(TranslationVersion.content,db.Text).ilike('%'+query+'%')))
 
 
 def alternate_links(endpoint, **values):
@@ -314,8 +305,10 @@ def choose(locale):
             from urllib.parse import parse_qsl
             params = [(key, value) for key, value in parse_qsl(parts.query) if key in {'tema', 'page'}]
             if target is None:
-                params.append(('idioma_indisponivel', locale))
-                return redirect(parts.path + '?' + urlencode(params), 302)
+                return redirect(url_for(
+                    'news.detail', slug=args['slug'], _language=args.get('_language'),
+                    _external=False, idioma_indisponivel=locale, **dict(reversed(params)),
+                ), 302)
             if params:
                 target += '?' + urlencode(params)
         elif endpoint == 'videos.detail' and target is None:

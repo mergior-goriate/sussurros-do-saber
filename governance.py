@@ -1,7 +1,7 @@
 """Staff governance. Permissions are evaluated from live, accepted mandates."""
 import io
 import re
-from datetime import date, datetime, timezone
+from datetime import date, timezone
 from urllib.parse import urlparse
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for, send_file
 from sqlalchemy import or_
@@ -724,7 +724,6 @@ def review_detail(ident):
                 abort(400,description='Informe uma recomendação e um parecer com pelo menos 50 caracteres.')
             item.report,item.recommendation=report,recommendation
             item.status,item.submitted_at='submitted',utcnow()
-            editor=TeamMember.query.filter_by(admin_id=item.manuscript.editor_id).first() if item.manuscript.editor_id else None
         else:
             abort(409)
         audit('review.'+action,'review',ident)
@@ -1041,7 +1040,6 @@ def public_team():
     return render_template('team.html',members=members,mandates=mandates)
 
 
-from governance_models import TaskComment
 
 def install_staff_cli(app):
     @app.cli.command('notificar-prazos-equipa')

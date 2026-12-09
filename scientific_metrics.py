@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from functools import wraps
 import click
 from flask import Blueprint, abort, current_app, render_template, request, Response, url_for
-from sqlalchemy import select, update, delete
+from sqlalchemy import update, delete
 from sqlalchemy.orm import load_only
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.exc import IntegrityError
@@ -16,7 +16,6 @@ from extensions import limiter
 from governance import has_any_permission, journal_scope
 from journal_metadata import journal_authors
 from models import db, Journal, utcnow
-from scientific_metrics_collection import scientific
 from scientific_metrics_models import ScientificMetricDay, ScientificMetricSource, ScientificMetricStart, ScientificMetricReceipt, ScientificMetricProvider
 from scientific_metrics_sources import SOURCES, normalize_doi, lookup
 
@@ -266,15 +265,3 @@ def register_cli(app):
 def unavailable(error):
     db.session.rollback()
     return render_template('metrics/unavailable.html'),503
-
-
-def catalogue_metrics():
-    options={'start':utcnow().date()-timedelta(days=29),'end':utcnow().date(),'source':'crossref',
-             'issue':request.args.get('edicao',''),'year':'','article':'','author':'','journal':''}
-    if len(options['issue'])>120:abort(400)
-    try:
-        available=published_query().all()
-        return report(selected(available,options),options,True), sorted({j.current_issue for j in available if j.current_issue})
-    except SQLAlchemyError:
-        db.session.rollback()
-        return None,[]

@@ -72,6 +72,25 @@ class ScienceNewsTests(unittest.TestCase):
         return [card.select_one('h2, h3').get_text(strip=True)
                 for card in soup.select(container + ' .news-card')]
 
+    def test_switch_without_translation_returns_to_the_current_news_route(self):
+        from urllib.parse import parse_qs, urlsplit
+
+        for current, requested, prefix in (
+            ('pt', 'en', '/noticias/'), ('en', 'pt', '/en/news/'),
+        ):
+            with self.subTest(current=current):
+                _, item = self.story('Notícia de ensaio', locale=current)
+                path = prefix + item.slug
+                response = self.client.get('/idioma/' + requested, query_string={
+                    'next': path + '?tema=saude&page=2&discard=1',
+                })
+                self.assertEqual(response.status_code, 302)
+                target = urlsplit(response.location)
+                self.assertEqual((target.scheme, target.netloc, target.path), ('', '', path))
+                self.assertEqual(parse_qs(target.query), {
+                    'idioma_indisponivel': [requested], 'tema': ['saude'], 'page': ['2'],
+                })
+
     def test_dropcap_alias_is_rendered_in_news_in_both_languages(self):
         story, pt = self.story('Notícia de ensaio da capitular')
         _, en = self.story('Drop cap news fixture', locale='en', story=story)

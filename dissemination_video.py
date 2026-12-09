@@ -1,5 +1,4 @@
 """Optional asynchronous silent slideshow from approved, immutable scientific slides."""
-import io
 import os
 import secrets
 import shutil

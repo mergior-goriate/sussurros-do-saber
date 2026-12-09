@@ -1,7 +1,7 @@
 """Public Science News pages and language-aware publication queries."""
 from xml.sax.saxutils import escape
 
-from flask import Blueprint, abort, g, render_template, request, url_for
+from flask import Blueprint, g, render_template, request, url_for
 
 from models import Category, db, utcnow
 from news_models import NewsVersion
