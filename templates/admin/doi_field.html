@@ -1,0 +1,15 @@
+{% macro doi_field(value, kind) %}
+{% set prefix = '10.68731' %}
+<div data-doi-field data-doi-prefix="{{ prefix }}" data-doi-kind="{{ kind }}">
+  <label for="publication-doi">DOI</label>
+  <input id="publication-doi" name="doi" maxlength="180" value="{{ value }}" placeholder="{{ prefix }}/sufixo" aria-describedby="publication-doi-help">
+  <small id="publication-doi-help">Opcional. Introduza o DOI completo depois de confirmar o seu registo na Crossref.</small>
+  <button class="admin-secondary" type="button" data-doi-suggest hidden>Gerar sugestão</button>
+  <div data-doi-result hidden>
+    <label for="doi-suggestion">Sugestão para registo</label>
+    <input id="doi-suggestion" data-doi-suggestion type="text" readonly>
+    <small>Copie a sugestão para o registo na Crossref. Esta sugestão não é guardada com o formulário.</small>
+  </div>
+  <small data-doi-status role="status"></small>
+</div>
+{% endmacro %}

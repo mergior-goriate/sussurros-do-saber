@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% from 'admin/doi_field.html' import doi_field %}
 {% block title %}{{ 'Editar revista' if journal.id else 'Nova revista' }}
 {% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-journals.css', v='20261020-dark-contrast-v3') }}">{% endblock %}
@@ -69,7 +70,7 @@
 <label>Edição atual<input name="current_issue" maxlength="120" value="{{ request.form.get('current_issue', journal.current_issue or '') }}" placeholder="Vol. 1 · N.º 1"></label>
 <div class="journal-editor-note"><strong>Metadados científicos</strong><p>Informação apresentada na barra editorial pública da revista.</p></div>
 
-<label>DOI<input name="doi" maxlength="180" value="{{ request.form.get('doi', journal.doi or '') }}" placeholder="10.xxxx/xxxxx"></label>
+{{ doi_field(request.form.get('doi', journal.doi or ''), 'revista') }}
 <label>Data de publicação<input name="publication_date" type="date" value="{{ request.form.get('publication_date', journal.publication_date.isoformat() if journal.publication_date else '') }}"></label>
 <label>Slug<input name="slug" maxlength="200" value="{{ request.form.get('slug', journal.slug or '') }}" placeholder="gerado automaticamente"></label>
 <label class="check"><input name="published" {% if not staff_journal_can(journal.id,publishing=True) %}disabled{% endif %} type="checkbox" {% if request.form.get('published') == 'on' or (request.method != 'POST' and journal.published) %}checked{% endif %}> Publicada no catálogo</label>
@@ -81,6 +82,7 @@
 <div class="journal-save-actions"><button class="admin-primary" type="submit">Guardar alterações</button>{% if not journal.published or staff_journal_can(journal.id,publishing=True) %}<button class="admin-secondary" type="submit" name="save_mode" value="draft">Guardar rascunho</button>{% endif %}</div><p id="journal-editor-status" role="status" aria-live="polite">Sem alterações por guardar.</p>
 </aside></form>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/admin-journals.js', v='20261004-capitular-v1') }}" defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/admin-doi.js') }}" defer></script>
 {% endblock %}
 
 
