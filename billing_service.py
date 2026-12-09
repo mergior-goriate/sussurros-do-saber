@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 from models import db, utcnow
 from submission_models import Researcher
-from premium_models import PremiumPlan, PremiumSubscription
+from premium_models import PremiumSubscription
 from billing_models import BillingAccount, BillingOrder, BillingGrant, BillingJournal, BillingEvent, BillingRisk
 from billing_providers import ProviderError, stripe_api, clicpay_status, live_mode, UnmanagedPayment
 
@@ -102,7 +102,7 @@ def post_receipt(order, account, start=None, end=None):
 
 
 def post_refund(order, total_minor, evidence):
-    account=lock_account(order.owner_id,live=order.live)
+    lock_account(order.owner_id,live=order.live)
     receipt=BillingJournal.query.filter_by(event_key='receipt:'+order.id).first()
     if not receipt or type(total_minor) is not int or not order.refund_minor<=total_minor<=order.amount_minor:
         raise ProviderError('Refund needs a confirmed matching receipt')

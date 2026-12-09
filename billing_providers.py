@@ -44,7 +44,7 @@ def provider_request(method, url, **kwargs):
         result=response.json()
         if not isinstance(result,dict): raise ValueError()
         return result
-    except (requests.RequestException,ValueError) as exc:
+    except (requests.RequestException,ValueError):
         raise ProviderError('Provider unavailable; do not repeat this charge') from None
 
 

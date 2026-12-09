@@ -6,7 +6,7 @@ from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import load_only
 from sqlalchemy.orm.exc import StaleDataError
-from admin import superadmin_required, validate_csrf, protect_admin_responses
+from admin import validate_csrf, protect_admin_responses
 from extensions import limiter
 from models import db, utcnow
 from submission_models import Researcher
@@ -275,7 +275,7 @@ def catalogue_cover_response(ident):
 @premium_bp.get('/conteudos/<int:ident>')
 def content(ident):
     from premium_resources import require_access, detail, record_usage
-    from premium_models import (PremiumFile,PremiumLesson,PremiumProgress,PremiumCollectionItem,PremiumEvent,PremiumRegistration,PremiumEnrollment)
+    from premium_models import (PremiumFile,PremiumLesson,PremiumCollectionItem,PremiumEvent,PremiumRegistration,PremiumEnrollment)
     # Load no protected body before checking identity, verification and dates.
     item = PremiumContent.query.options(load_only(PremiumContent.id, PremiumContent.title, PremiumContent.kind,
                                                    PremiumContent.summary, PremiumContent.category, PremiumContent.open_access_required)).filter_by(id=ident, published=True).first_or_404()

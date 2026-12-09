@@ -71,7 +71,6 @@ def upgrade_mail_schema(connection):
     for index in mail.indexes:
         index.create(connection,checkfirst=True)
     if connection.dialect.name=='postgresql':
-        fks={fk['name'] for fk in sa.inspect(connection).get_foreign_keys(mail.name)}
         for field,target in [('campaign_id','newsletter_campaign'),('subscriber_id','subscriber')]:
             name='fk_mail_'+field
             if target in sa.inspect(connection).get_table_names() and not any(

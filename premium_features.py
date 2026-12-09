@@ -8,7 +8,7 @@ from html import escape
 
 import click
 from flask import abort, current_app, flash, g, redirect, render_template, request, send_file, session, url_for
-from sqlalchemy import or_, select, update, func
+from sqlalchemy import or_, select, func
 from sqlalchemy.orm.exc import StaleDataError
 from sqlalchemy.exc import IntegrityError
 
@@ -17,7 +17,7 @@ from models import db, utcnow, AdminUser
 from submission_models import Researcher
 from premium_models import (PremiumContent, PremiumResource, PremiumFile, PremiumLesson, PremiumProgress,
     PremiumEvent, PremiumRegistration, PremiumCollectionItem, PremiumCertificate, PremiumSetting,
-    PremiumStaff, PremiumPlanTerms, PremiumPlan, PremiumSubscription, PremiumUsage, PremiumCategory, PremiumEnrollment, PremiumAudit)
+    PremiumStaff, PremiumPlan, PremiumSubscription, PremiumUsage, PremiumCategory, PremiumEnrollment, PremiumAudit)
 from premium_access import required, can, PERMISSIONS
 from premium_resources import (detail, require_access, reader, record_usage, integer, epub_chapters,
                                TYPES, STATES, local_input, visible_clause)

@@ -19,11 +19,10 @@ from extensions import limiter
 from request_values import pagination_page
 from models import AdminUser, Journal, db, utcnow
 from journal_metadata import normalize_orcid, legacy_author_lines
-from journal_article import ARTICLE_FIELD_LIMITS
 from PIL import Image
 from submission_models import (Researcher, SubmissionSetting, Manuscript, ManuscriptAuthor, ManuscriptVersion,
                                ManuscriptFile, EditorialEvent, EditorialNotification, PublicationAsset)
-from submission_uploads import KINDS, MIMES, validate_upload, docx_markdown
+from submission_uploads import KINDS, validate_upload, docx_markdown
 
 submissions_bp = Blueprint('submissions', __name__, url_prefix='/submissoes')
 STATES = {'draft': 'Rascunho', 'submitted': 'Submetido', 'screening': 'Triagem editorial',
@@ -654,7 +653,7 @@ def submission_settings():
 @login_required
 def submission_detail(ident):
     manuscript = db.get_or_404(Manuscript, ident)
-    from governance import manuscript_access, audit, eligible, conflicts, has_permission
+    from governance import manuscript_access, audit, eligible, conflicts
     if manuscript.status == 'draft' or not manuscript_access(manuscript):
         abort(404)
     if request.method == 'POST':

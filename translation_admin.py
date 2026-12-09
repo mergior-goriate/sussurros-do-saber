@@ -1,6 +1,5 @@
 """Translation administration uses live existing mandates and explicit decisions."""
 import hashlib
-import json
 import ast
 from pathlib import Path
 from functools import wraps

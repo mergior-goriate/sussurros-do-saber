@@ -7,7 +7,7 @@ from datetime import timedelta
 from urllib.parse import quote, urljoin, urlparse
 
 import click
-from flask import Blueprint, abort, current_app, render_template, request, url_for
+from flask import Blueprint, abort, current_app, render_template, request
 from itsdangerous import BadSignature, URLSafeSerializer
 from sqlalchemy import exists, select, text
 

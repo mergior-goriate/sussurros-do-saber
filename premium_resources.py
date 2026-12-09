@@ -1,7 +1,6 @@
 """Private resource validation and catalogue rules, isolated from public articles."""
 import hashlib
 import io
-import json
 import posixpath
 import re
 import zipfile
@@ -12,8 +11,8 @@ from zoneinfo import ZoneInfo
 from xml.etree import ElementTree
 
 import bleach
-from flask import abort, request, session
-from sqlalchemy import exists, select
+from flask import abort, request
+from sqlalchemy import select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from models import db, utcnow
