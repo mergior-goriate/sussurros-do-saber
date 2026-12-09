@@ -19,6 +19,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.exceptions import BadRequest
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
+from crossref_deposit import CrossrefDeposit, IN_PROGRESS, current_deposit, deposit, environment, refresh
 from extensions import limiter
 from journal_article import ARTICLE_FIELD_LIMITS
 from journal_metadata import EDITORIAL_FIELDS, journal_authors, legacy_author_lines, submitted_author_rows, validate_authors
@@ -935,6 +936,70 @@ def article_form(article_id=None):
                 return redirect(url_for("admin.article_form", article_id=article.id))
             return redirect(url_for("admin.articles"))
     return render_template("admin/article_form.html", article=article, authors=article_form_authors(article), categories=Category.query.order_by(Category.name).all())
+
+
+@admin_bp.post("/crossref/<kind>/<int:record_id>")
+@login_required
+def crossref_action(kind, record_id):
+    from app import SITE_URL
+    from governance import article_edit_access, journal_access
+
+    validate_csrf()
+    if kind == "article":
+        item = db.get_or_404(Article, record_id)
+        article_edit_access(item)
+        edit_url = url_for("admin.article_form", article_id=item.id)
+        public_path = url_for("article", slug=item.slug, _language=None)
+    elif kind == "journal":
+        item = db.get_or_404(Journal, record_id)
+        journal_access(item.id)
+        edit_url = url_for("admin.journal_form", journal_id=item.id)
+        public_path = url_for("journal_detail", slug=item.slug, _language=None)
+    else:
+        abort(404)
+
+    action = request.form.get("action")
+    try:
+        if action == "deposit":
+            entry = deposit(kind, item, SITE_URL.rstrip("/") + public_path)
+        elif action == "refresh":
+            entry = current_deposit(kind, record_id)
+            if not entry:
+                raise ValueError("Ainda não existe um depósito para consultar.")
+            entry = refresh(entry)
+        else:
+            abort(400)
+        flash(entry.detail or "A Crossref ainda está a processar o depósito.",
+              "error" if entry.status == "rejected" else "success")
+    except ValueError as error:
+        flash(str(error), "error")
+    return redirect(edit_url, code=303)
+
+
+@admin_bp.context_processor
+def crossref_editor_context():
+    return {"crossref_environment": environment(), "crossref_current_deposit": current_deposit}
+
+
+@admin_bp.cli.command("crossref-refresh")
+def crossref_refresh():
+    """Fetch results for eligible deposits in the configured environment."""
+    from datetime import timedelta
+    mode = environment()
+    if not mode:
+        return
+    cutoff = utcnow() - timedelta(seconds=30)
+    due = CrossrefDeposit.query.filter(
+        CrossrefDeposit.environment == mode,
+        CrossrefDeposit.status.in_(IN_PROGRESS),
+        CrossrefDeposit.updated_at < cutoff,
+    ).order_by(CrossrefDeposit.updated_at).limit(20).all()
+    for entry in due:
+        refresh(entry)
+        if entry.status in IN_PROGRESS:
+            CrossrefDeposit.query.filter_by(id=entry.id, batch=entry.batch, status=entry.status).update(
+                {"updated_at": utcnow()})
+            db.session.commit()
 
 
 @admin_bp.post("/artigos/<int:article_id>/eliminar")

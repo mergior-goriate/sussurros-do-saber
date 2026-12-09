@@ -225,6 +225,16 @@ O site contém Sobre, Contacto, Serviços, Edição científica, Termos e condi�
 
 A política de actualizações após a publicação usa `/politica-de-correcoes` e a versão inglesa `/en/politica-de-correcoes`. Depois da publicação, esta página pode ser registada na Crossref com um DOI próprio e referenciada nos metadados Crossmark dos artigos abrangidos.
 
+### Depósitos DOI na Crossref
+
+Depois de aplicar a migração `20261209_26`, configure `CROSSREF_ENVIRONMENT=test`, `CROSSREF_LOGIN`, `CROSSREF_PASSWORD` e `CROSSREF_DEPOSIT_EMAIL` no servidor. Para credenciais pessoais, o login é o e-mail seguido de `/` e do papel atribuído pela Crossref. O valor `live` activa a produção. Sem ambiente configurado, o painel não mostra o módulo de depósito. Use credenciais do ambiente seleccionado.
+
+Em Artigos ou Revistas, publique e guarde o DOI, então use **Registar DOI na Crossref**. Os artigos do portal são enviados como conteúdo publicado. No editor da revista, um registo com título de artigo é enviado como artigo de revista. Um registo sem título de artigo é enviado como título da revista. Para um artigo de revista sem ISSN, configure o DOI e o endereço próprios do título com `CROSSREF_JOURNAL_TITLE_DOI` e `CROSSREF_JOURNAL_TITLE_URL`. Cada DOI deve apontar para a página pública do item correspondente.
+
+A recepção do XML põe o depósito em processamento. Use **Consultar estado na Crossref** ou agende `flask --app app admin crossref-refresh` para consultar os relatórios periodicamente. Um erro que deixe a recepção incerta mantém o depósito consultável pelo identificador original. Verifique esse relatório antes de tentar novo envio. Corrija os metadados de depósitos rejeitados antes de reenviar.
+
+### Descoberta
+
 Há canonical, metadados de partilha, dados estruturados nas páginas aplicáveis, sitemap, robots, RSS de artigos e `ads.txt`. O RSS não é um feed completo de submissões/revistas. O sitemap reúne as páginas públicas previstas no código, artigos, autores e revistas publicados. O domínio canónico padrão é `https://www.sussurrosdosaber.com`; o domínio sem `www` recebe redireccionamento permanente 308, preservando caminho e parâmetros.
 
 A existência de `ads.txt`, tags de verificação ou integração GTM não comprova aprovação comercial, indexação ou tráfego medido.
@@ -611,7 +621,7 @@ SQLite é o padrão local (`sqlite:///sussurros.db`, normalmente na pasta `insta
 
 Com `BOOTSTRAP_ON_STARTUP=true` (valor por omissão), o arranque mantém a preparação de dados e, se `AUTO_SCHEMA_UPGRADE=true`, as actualizações de esquema legadas. Os exemplos de revistas e artigos são criados apenas fora do modo de produção. Em produção, pode preparar a base explicitamente e arrancar com `BOOTSTRAP_ON_STARTUP=false`.
 
-As revisões Alembic partem da baseline histórica e chegam a `20261129_25` (Premium avançado). A baseline valida o esquema histórico existente. Investigue incompatibilidades antes de prosseguir. O downgrade destrutivo é recusado.
+As revisões Alembic partem da baseline histórica e chegam a `20261209_26` (depósitos Crossref). A baseline valida o esquema histórico existente. Investigue incompatibilidades antes de prosseguir. O downgrade destrutivo é recusado.
 
 No **terminal do serviço da aplicação no Coolify**, com a versão nova disponível, o ambiente apontado à base correcta e backup previamente verificado, aplicar antes de iniciar os novos processos:
 
@@ -622,7 +632,7 @@ python -m alembic current
 FLASK_ENV=production BOOTSTRAP_ON_STARTUP=false python -m flask --app app preparar-dados
 ```
 
-O último `alembic current` deve apresentar `20261129_25 (head)`. Ensaiar primeiro numa cópia isolada. Executar `preparar-dados` uma vez por implantação, com o ambiente de produção configurado. O comando prepara as funções padrão, a categoria editorial e os slugs legados. Após validar estes passos, definir `BOOTSTRAP_ON_STARTUP=false` no serviço web do Coolify e verificar `/healthz`, a listagem pública e o acesso administrativo.
+O último `alembic current` deve apresentar `20261209_26 (head)`. Ensaiar primeiro numa cópia isolada. Executar `preparar-dados` uma vez por implantação, com o ambiente de produção configurado. O comando prepara as funções padrão, a categoria editorial e os slugs legados. Após validar estes passos, definir `BOOTSTRAP_ON_STARTUP=false` no serviço web do Coolify e verificar `/healthz`, a listagem pública e o acesso administrativo.
 
 O [Sussurros Automation Engine](docs/AUTOMATION_ENGINE.md) acrescenta cinco operadores, painel e comando de tarefas periódico; os operadores começam desactivados.
 

@@ -162,7 +162,11 @@
     </label>
     <label class="check"><input name="featured" type="checkbox" {% if (request.method=='POST' and request.form.get('featured')=='on') or (request.method!='POST' and article.featured) %}checked{% endif %}> Artigo em destaque</label></section>
   </aside>
-</form></div><script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/admin-editor.js', v='20261101-box-colors') }}"></script>
+</form>
+{% if crossref_environment and article.id and article.status == 'published' %}
+{% with crossref_kind='article', crossref_record=article %}{% include 'admin/crossref_deposit.html' %}{% endwith %}
+{% endif %}
+</div><script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/admin-editor.js', v='20261101-box-colors') }}"></script>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/article-footnotes.js', v='20261022-headings') }}" defer></script>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/article-scheduling.js') }}" defer></script>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/article-autosave.js', v='20261019-autosave-v1') }}" defer></script>
