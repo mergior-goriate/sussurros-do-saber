@@ -1,3 +1,30 @@
 {% extends 'base.html' %}
-{% block meta_description %}{{ ui("Saiba como comunicar erros ao Sussurros do Saber e como a equipa avalia fontes, corrige informação e identifica rectificações ou retiradas de conteúdos.") }}{% endblock %}
-{% block title %}Política de Correções — Sussurros do Saber{% endblock %}{% block content %}<section class="institutional-hero"><div class="max-w-5xl mx-auto px-4 py-14"><span class="eyebrow">Rigor e responsabilidade</span><h1 class="font-serif text-5xl md:text-6xl mt-3">Política de Correções</h1><p class="mt-4 text-lg opacity-65">Como recebemos, avaliamos e comunicamos correções.</p></div></section><article class="max-w-4xl mx-auto px-4 legal-content"><h2>Comunicação de erros</h2><p>Leitores, autores e especialistas podem comunicar possíveis erros pela página de <a href="/contacto">Contacto</a>, indicando o artigo, o trecho em causa e uma fonte de verificação quando possível.</p><h2>Avaliação</h2><p>A equipa editorial verifica a informação, consulta fontes originais e pode solicitar esclarecimentos ao autor ou a especialistas.</p><h2>Tipos de alteração</h2><p>Erros de grafia sem alteração de significado podem ser corrigidos diretamente. Correções factuais relevantes devem ser identificadas no artigo e refletidas na última atualização.</p><h2>Retificações e retirada</h2><p>Conteúdo substancialmente incorreto, enganoso ou incompatível com padrões de integridade poderá ser retirado, mantendo-se uma explicação transparente quando apropriado.</p><h2>Prazo</h2><p>Procuramos avaliar comunicações fundamentadas com brevidade, priorizando possíveis impactos sobre saúde, segurança e compreensão pública.</p></article>{% endblock %}
+{% set policy_title = ui('Política de actualizações após a publicação') %}
+{% set policy_description = ui('Como o Sussurros do Saber trata correcções, expressões de preocupação, retractações e retiradas.') %}
+{% block meta_description %}{{ policy_description }}{% endblock %}
+{% block title %}{{ policy_title }} — Sussurros do Saber{% endblock %}
+
+{% block content %}
+<section class="institutional-hero">
+  <div class="max-w-5xl mx-auto px-4 py-14">
+    <h1 class="font-serif text-5xl md:text-6xl">{{ policy_title }}</h1>
+    <p class="mt-4 text-lg opacity-65">{{ policy_description }}</p>
+  </div>
+</section>
+<article class="max-w-4xl mx-auto px-4 legal-content">
+    <p>Esta política aplica-se aos conteúdos publicados no portal Sussurros do Saber e na sua revista científica. A equipa editorial avalia as comunicações recebidas e decide que medida tomar.</p>
+
+  <h2>Como comunicar um problema</h2>
+  <p>Leitores, autores e revisores podem usar a <a href="{{ url_for('contact') }}">página de contacto</a> para identificar a publicação pela sua ligação ou DOI, indicar o trecho ou resultado em causa e apresentar fontes de verificação, quando disponíveis. A equipa editorial analisa os elementos apresentados, pode pedir esclarecimentos aos autores e, se necessário, consultar especialistas independentes.</p>
+
+  <h2>Correcções e expressões de preocupação</h2>
+  <p>Erros de grafia ou de formatação que preservem o sentido podem ser corrigidos directamente. Uma correcção substancial é acompanhada por uma nota datada que explica o que mudou. A versão corrigida assinala a actualização e a nota identifica a publicação. Se houver indícios fundamentados de um problema que possa afectar a fiabilidade da publicação e que exija investigação adicional, a equipa editorial poderá emitir uma expressão de preocupação. O resultado será registado quando a avaliação estiver concluída.</p>
+
+  <h2>Retractações e retiradas</h2>
+  <p>Uma publicação poderá ser retractada se um erro grave ou uma má conduta comprovada comprometer a fiabilidade dos resultados, ou se houver motivos que justifiquem a retractação, como plágio ou investigação contrária a princípios éticos. Uma nota datada explica os motivos na medida em que as circunstâncias o permitam. A publicação original permanece, em regra, acessível e visivelmente identificada como retractada. Se a presença do texto integral representar um risco grave para a privacidade ou a segurança, ou se a lei exigir a sua remoção, o acesso ao conteúdo afectado poderá ser restringido. Sempre que for permitido, mantêm-se a página da publicação, o DOI e uma nota que explica a decisão.</p>
+
+  <h2>Notas editoriais e Crossmark</h2>
+  <p>As notas ficam ligadas à publicação a que se referem. Para as publicações abrangidas pelo Crossmark, a equipa editorial comunica prontamente à Crossref as actualizações relevantes e associa-as ao DOI original. Quando o botão Crossmark estiver disponível, os leitores podem usá-lo para consultar o estado da publicação registado na Crossref.</p>
+
+</article>
+{% endblock %}

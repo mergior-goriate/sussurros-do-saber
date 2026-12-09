@@ -223,6 +223,8 @@ A newsletter reutiliza o cadastro de subscritores e a fila SMTP. O painel permit
 
 O site contém Sobre, Contacto, Serviços, Edição científica, Termos e condições, Privacidade, Acessibilidade, Política de correcções, Políticas editoriais e Diretrizes para autores. As políticas editoriais e diretrizes aceitam conteúdo do painel; as restantes páginas usam os seus templates.
 
+A política de actualizações após a publicação usa `/politica-de-correcoes` e a versão inglesa `/en/politica-de-correcoes`. Depois da publicação, esta página pode ser registada na Crossref com um DOI próprio e referenciada nos metadados Crossmark dos artigos abrangidos.
+
 ### Depósitos DOI na Crossref
 
 Depois de aplicar a migração `20261209_26`, configure `CROSSREF_ENVIRONMENT=test`, `CROSSREF_LOGIN`, `CROSSREF_PASSWORD` e `CROSSREF_DEPOSIT_EMAIL` no servidor. Para credenciais pessoais, o login é o e-mail seguido de `/` e do papel atribuído pela Crossref. O valor `live` activa a produção. Sem ambiente configurado, o painel não mostra o módulo de depósito. Use credenciais do ambiente seleccionado.
