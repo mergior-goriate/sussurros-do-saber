@@ -81,6 +81,9 @@
 {% endif %}
 <div class="journal-save-actions"><button class="admin-primary" type="submit">Guardar alterações</button>{% if not journal.published or staff_journal_can(journal.id,publishing=True) %}<button class="admin-secondary" type="submit" name="save_mode" value="draft">Guardar rascunho</button>{% endif %}</div><p id="journal-editor-status" role="status" aria-live="polite">Sem alterações por guardar.</p>
 </aside></form>
+{% if crossref_environment and journal.id and journal.published %}
+{% with crossref_kind='journal', crossref_record=journal %}{% include 'admin/crossref_deposit.html' %}{% endwith %}
+{% endif %}
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/admin-journals.js', v='20261004-capitular-v1') }}" defer></script>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/admin-doi.js') }}" defer></script>
 {% endblock %}

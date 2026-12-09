@@ -1,0 +1,22 @@
+{% set entry = crossref_current_deposit(crossref_kind, crossref_record.id) %}
+{% set labels = {'sending': 'A enviar', 'processing': 'Em processamento', 'uncertain': 'Recepção por confirmar', 'registered': 'Registado', 'rejected': 'Rejeitado'} %}
+<section class="admin-panel" aria-label="Registo Crossref">
+  <h2>Registo Crossref{% if crossref_environment == 'test' %} · Ambiente de teste{% endif %}</h2>
+  {% if entry %}
+  <p><strong>{{ labels[entry.status] }}</strong> · {{ entry.doi }}</p>
+  {% if entry.detail %}<p>{{ entry.detail }}</p>{% endif %}
+  {% endif %}
+  {% if not entry and not crossref_record.doi %}
+  <p>Guarde o DOI no editor para preparar o depósito.</p>
+  {% elif not entry or entry.status != 'registered' %}
+  <form method="post" action="{{ url_for('admin.crossref_action', kind=crossref_kind, record_id=crossref_record.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if not entry or entry.status == 'rejected' %}
+    <p>O depósito utiliza os dados da última versão guardada.</p>
+    <button class="admin-primary" type="submit" name="action" value="deposit">{{ 'Reenviar à Crossref' if entry else 'Registar DOI na Crossref' }}</button>
+    {% else %}
+    <button class="admin-secondary" type="submit" name="action" value="refresh">Consultar estado na Crossref</button>
+    {% endif %}
+  </form>
+  {% endif %}
+</section>
