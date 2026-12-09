@@ -43,7 +43,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: apt-get update && apt-get install -y --no-install-recommends python3 python3-venv
-      - run: python3 -m venv /tmp/drill && /tmp/drill/bin/pip install -r requirements.txt
+      - name: Install restore drill dependencies
+        env:
+          # Use the Python implementation after a native crash during ORM
+          # result collection under the Debian Python 3.11 runner.
+          DISABLE_SQLALCHEMY_CEXT: '1'
+        run: |
+          python3 -m venv /tmp/drill
+          /tmp/drill/bin/pip install --no-binary SQLAlchemy -r requirements.txt
+          /tmp/drill/bin/python -c 'from sqlalchemy.util import has_compiled_ext; assert not has_compiled_ext()'
       - name: Validate versioned schema on PostgreSQL 18
         env:
           DATABASE_URL: postgresql://postgres:fixture-only-password@postgres/migrations_fixture
