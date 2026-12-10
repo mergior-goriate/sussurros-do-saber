@@ -135,10 +135,12 @@ def checkout(ident):
             if quote.get('version')!=plan.version or quote.get('live')!=live_mode():
                 raise ValueError('As condições foram actualizadas. Reabra a página e confirme o preço.')
             ledger_account=lock_account(account.id)
-            coupon,amount=coupon_price(plan,quote.get('coupon',''),lock=True)
+            coupon,amount=coupon_price(plan,quote.get('coupon',''),lock=True,owner_id=account.id,live=live_mode())
             if quote.get('amount',plan.price_minor)!=amount or (coupon and quote.get('coupon_version')!=coupon.version):
                 raise ValueError('O desconto foi alterado. Confirme novamente o total.')
             methods=plan_methods(plan,amount)
+            if coupon and (coupon.manual_only or coupon.new_subscribers_only):
+                methods.pop('stripe',None)
             method=request.form.get('method','')
             if method not in methods:raise ValueError('Este meio de pagamento não está disponível.')
             if request.form.get('consent')!='on':raise ValueError('Confirme o preço e as condições antes de continuar.')
@@ -165,7 +167,7 @@ def checkout(ident):
             order=BillingOrder(id=quote['nonce'],owner_id=account.id,plan_id=plan.id,
                 snapshot={**{k:getattr(plan,k) for k in ('name','tier','interval','price_minor','currency','version','benefits','course_limit','course_quota_period')},
                           'terms':plan_terms(plan),'price_minor':amount,'original_price_minor':plan.price_minor,
-                          'coupon':dict(code=coupon.code,percent=coupon.percent,version=coupon.version) if coupon else None},
+                          'coupon':dict(code=coupon.code,percent=coupon.percent if coupon.fixed_minor is None else None,version=coupon.version,fixed_minor=coupon.fixed_minor,fixed_currency=coupon.fixed_currency,manual_only=coupon.manual_only,new_subscribers_only=coupon.new_subscribers_only) if coupon else None},
                 amount_minor=amount,currency=plan.currency,method=method,
                 provider='stripe' if method=='stripe' else 'clicpay',live=live_mode(),recurring=method=='stripe',
                 record_kind='checkout' if method=='stripe' else 'payment',expires_at=utcnow()+timedelta(hours=24))
@@ -203,13 +205,15 @@ def checkout(ident):
             error=str(exc) if isinstance(exc,ValueError) else 'Não foi possível validar as condições ou o serviço de pagamento. Reabra a página.'
     if request.method=='GET':
         try:
-            coupon,amount=coupon_price(plan,request.args.get('cupao',''))
+            coupon,amount=coupon_price(plan,request.args.get('cupao',''),owner_id=account.id,live=live_mode())
         except ValueError as exc:
             error=str(exc)
     else:
         # Never silently replace the previous accepted offer after a rejected POST.
         coupon=None; amount=plan.price_minor
     methods=plan_methods(plan,amount)
+    if coupon and (coupon.manual_only or coupon.new_subscribers_only):
+        methods.pop('stripe',None)
     quote=signer().dumps(dict(owner=account.id,plan=plan.id,version=plan.version,live=live_mode(),
         nonce=secrets.token_hex(16),amount=amount,coupon=coupon.code if coupon else '',
         coupon_version=coupon.version if coupon else None))
