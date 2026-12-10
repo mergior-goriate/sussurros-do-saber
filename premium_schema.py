@@ -74,5 +74,14 @@ def upgrade_coupon_limits_schema(connection):
         for name in ('max_uses', 'max_uses_per_owner'):
             if name not in columns:
                 connection.exec_driver_sql(f'ALTER TABLE premium_coupon ADD COLUMN {name} INTEGER CHECK ({name} IS NULL OR {name} > 0)')
+        additions = {
+            'fixed_minor': 'INTEGER CHECK (fixed_minor IS NULL OR fixed_minor > 0)',
+            'fixed_currency': "VARCHAR(3) CHECK (fixed_currency IS NULL OR fixed_currency IN ('MZN','USD','EUR','ZAR'))",
+            'new_subscribers_only': 'BOOLEAN NOT NULL DEFAULT FALSE',
+            'manual_only': 'BOOLEAN NOT NULL DEFAULT FALSE',
+        }
+        for name, definition in additions.items():
+            if name not in columns:
+                connection.exec_driver_sql(f'ALTER TABLE premium_coupon ADD COLUMN {name} {definition}')
         if inspector.has_table('billing_order'):
             PremiumCouponRedemption.__table__.create(connection, checkfirst=True)
