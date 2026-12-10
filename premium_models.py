@@ -260,6 +260,8 @@ class PremiumCoupon(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     code = db.Column(db.String(32), nullable=False, unique=True)
     percent = db.Column(db.Integer, nullable=False)
+    max_uses = db.Column(db.Integer)
+    max_uses_per_owner = db.Column(db.Integer)
     plan_id = db.Column(db.Integer, db.ForeignKey('premium_plan.id'))
     starts_at = db.Column(db.DateTime, nullable=False)
     ends_at = db.Column(db.DateTime, nullable=False)
@@ -267,8 +269,25 @@ class PremiumCoupon(db.Model):
     version = db.Column(db.Integer, nullable=False, default=1)
     __mapper_args__ = {'version_id_col': version}
     __table_args__ = (
+        db.CheckConstraint('max_uses IS NULL OR max_uses > 0', name='premium_coupon_max_uses'),
+        db.CheckConstraint('max_uses_per_owner IS NULL OR max_uses_per_owner > 0', name='premium_coupon_max_owner'),
         db.CheckConstraint('percent BETWEEN 1 AND 90', name='premium_coupon_percent'),
         db.CheckConstraint('ends_at > starts_at', name='premium_coupon_dates'),
+    )
+
+
+class PremiumCouponRedemption(db.Model):
+    """One reservation per accepted checkout, including a Stripe agreement."""
+    order_id = db.Column(db.String(32), db.ForeignKey('billing_order.id'), primary_key=True)
+    coupon_id = db.Column(db.Integer, db.ForeignKey('premium_coupon.id'), nullable=False)
+    owner_id = db.Column(db.Integer, db.ForeignKey('researcher.id'), nullable=False)
+    live = db.Column(db.Boolean, nullable=False)
+    state = db.Column(db.String(12), nullable=False, default='reserved')
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+    __table_args__ = (
+        db.CheckConstraint("state IN ('reserved','confirmed','released')", name='premium_coupon_redemption_state'),
+        db.Index('ix_coupon_redemption_capacity', 'coupon_id', 'live', 'state', 'owner_id'),
     )
 
 
