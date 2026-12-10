@@ -121,7 +121,7 @@ def checkout(ident):
     methods=plan_methods(plan)
     session.pop('premium_return',None)
     error=None
-    from premium_coupons import coupon_price
+    from premium_coupons import coupon_price, reserve_coupon
     coupon=None; amount=plan.price_minor
     if request.method=='POST':
         validate_csrf()
@@ -134,6 +134,7 @@ def checkout(ident):
                 return redirect(url_for('billing.order_detail',ident=prior.id))
             if quote.get('version')!=plan.version or quote.get('live')!=live_mode():
                 raise ValueError('As condições foram actualizadas. Reabra a página e confirme o preço.')
+            ledger_account=lock_account(account.id)
             coupon,amount=coupon_price(plan,quote.get('coupon',''),lock=True)
             if quote.get('amount',plan.price_minor)!=amount or (coupon and quote.get('coupon_version')!=coupon.version):
                 raise ValueError('O desconto foi alterado. Confirme novamente o total.')
@@ -151,7 +152,6 @@ def checkout(ident):
                 if plan.currency!='MZN' or not 100<=amount<=15000000:raise ValueError('Valor fora dos limites da carteira móvel.')
             if method=='netshop' and not 100<=amount<=15000000:raise ValueError('Valor fora dos limites do cartão ClicPay.')
             public_origin=origin()
-            ledger_account=lock_account(account.id)
             if ledger_account.suspended or ledger_account.risk_hold:raise ValueError('A conta exige acompanhamento pela equipa.')
             if ledger_account.open_order_id:
                 return redirect(url_for('billing.order_detail',ident=ledger_account.open_order_id))
@@ -169,7 +169,9 @@ def checkout(ident):
                 amount_minor=amount,currency=plan.currency,method=method,
                 provider='stripe' if method=='stripe' else 'clicpay',live=live_mode(),recurring=method=='stripe',
                 record_kind='checkout' if method=='stripe' else 'payment',expires_at=utcnow()+timedelta(hours=24))
-            db.session.add(order);ledger_account.open_order_id=order.id
+            db.session.add(order)
+            reserve_coupon(coupon,order)
+            ledger_account.open_order_id=order.id
             if method=='stripe':
                 ledger_account.stripe_root=order.id;ledger_account.stripe_subscription=None
                 ledger_account.cancel_requested=False;ledger_account.cancel_confirmed=False;ledger_account.agreement_closed=False
