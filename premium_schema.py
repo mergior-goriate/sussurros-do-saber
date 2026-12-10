@@ -11,6 +11,7 @@ def upgrade_premium_schema(connection):
     upgrade_catalogue_schema(connection)
     upgrade_learning_schema(connection)
     upgrade_trial_schema(connection)
+    upgrade_quota_schema(connection)
     upgrade_advanced_schema(connection)
     if not connection.scalar(select(func.count()).select_from(PremiumPlan.__table__)):
         connection.execute(PremiumPlan.__table__.insert(), [
@@ -54,3 +55,10 @@ def upgrade_advanced_schema(connection):
     if inspect(connection).has_table('premium_file'):
         if 'external_id' not in {c['name'] for c in inspect(connection).get_columns('premium_file')}:
             connection.exec_driver_sql('ALTER TABLE premium_file ADD COLUMN external_id VARCHAR(200)')
+
+
+def upgrade_quota_schema(connection):
+    if inspect(connection).has_table('premium_plan'):
+        columns = {c['name'] for c in inspect(connection).get_columns('premium_plan')}
+        if 'course_quota_period' not in columns:
+            connection.exec_driver_sql("ALTER TABLE premium_plan ADD COLUMN course_quota_period VARCHAR(16) NOT NULL DEFAULT 'contract' CHECK (course_quota_period IN ('contract', 'calendar_month'))")
