@@ -70,11 +70,22 @@ def enrollment_for(account, item, resource, sub):
     now=utcnow()
     if not entitled(sub, now):abort(403,description='Uma nova inscrição exige uma subscrição válida.')
     from premium_quota import quota_window
+    snapshot,period_start,period_end=sub.plan_snapshot,sub.starts_at,sub.ends_at
+    if sub.source=='billing':
+        from billing_models import BillingGrant, BillingOrder
+        grants=db.session.execute(db.select(BillingGrant,BillingOrder).join(BillingOrder,BillingOrder.id==BillingGrant.order_id).where(
+            BillingGrant.owner_id==account.id,BillingGrant.revoked.is_(False),
+            BillingGrant.starts_at<=now,BillingGrant.ends_at>now,BillingOrder.live.is_(True),
+            BillingOrder.state=='paid')).all()
+        if len(grants)!=1:
+            abort(409,description='O período de pagamento exige reconciliação administrativa.')
+        grant,order=grants[0]
+        snapshot,period_start,period_end=order.snapshot,grant.starts_at,grant.ends_at
     try:
-        start,end=quota_window(sub.plan_snapshot,sub.starts_at,sub.ends_at,now)
+        start,end=quota_window(snapshot,period_start,period_end,now)
     except ValueError:
         abort(409,description='As condições da quota exigem verificação administrativa.')
-    limit=sub.plan_snapshot.get('course_limit')
+    limit=snapshot.get('course_limit')
     used=PremiumEnrollment.query.filter(PremiumEnrollment.owner_id==account.id,
         PremiumEnrollment.enrolled_at>=start,PremiumEnrollment.enrolled_at<end).count()
     if limit is not None and used>=limit:abort(403,description='Atingiu o limite de inscrições deste período.')
