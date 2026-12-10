@@ -148,9 +148,14 @@ class BillingTests(unittest.TestCase):
             starts_at=utcnow()-timedelta(days=1),ends_at=utcnow()+timedelta(days=1),active=True)
         db.session.add(coupon);db.session.commit()
         self.assertEqual(coupon_price(self.plan,coupon.code,owner_id=self.owner.id,live=True)[1],40000)
-        self.order(state='paid',live=False)
-        self.assertEqual(coupon_price(self.plan,coupon.code,owner_id=self.owner.id,live=True)[1],40000)
-        self.order(state='paid',live=True)
+        from billing_service import post_receipt
+        for live in (False,True):
+            order=self.order(live=live)
+            account=lock_account(self.owner.id,live=live)
+            self.assertTrue(post_receipt(order,account))
+            db.session.commit()
+            if not live:
+                self.assertEqual(coupon_price(self.plan,coupon.code,owner_id=self.owner.id,live=True)[1],40000)
         with self.assertRaises(ValueError):
             coupon_price(self.plan,coupon.code,owner_id=self.owner.id,live=True)
 
