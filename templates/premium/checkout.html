@@ -7,6 +7,7 @@
   {% if error %}<p role="alert" class="billing-notice">{{ error }}</p>{% endif %}
   <div class="billing-checkout-grid"><section aria-labelledby="billing-plan-title"><h2 id="billing-plan-title">{{ plan.name }}</h2>
   <dl class="premium-facts"><div><dt>Duração de cada período</dt><dd>{{ '12 meses' if plan.interval=='annual' else '1 mês' }}</dd></div><div><dt>Periodicidade</dt><dd>{{ 'Anual' if plan.interval=='annual' else 'Mensal' }}</dd></div></dl>
+  {% if plan.course_limit is not none %}<p>Limite de novas inscrições: {{ plan.course_limit }} {% if plan.course_quota_period=='calendar_month' %}por mês civil (hora de Moçambique), sem acumulação de vagas{% else %}por período contratado{% endif %}.</p>{% endif %}
   {% if plan.description %}<p>{{ plan.description }}</p>{% endif %}
   {% if plan.benefits %}<h3>Benefícios incluídos</h3><ul class="premium-benefits">{% for benefit in plan.benefits %}<li>{{ benefit }}</li>{% endfor %}</ul>{% endif %}
   <p><a href="{{ url_for('premium.library') }}">Consultar a biblioteca</a>. Os artigos científicos e informativos mantêm acesso gratuito.</p>
