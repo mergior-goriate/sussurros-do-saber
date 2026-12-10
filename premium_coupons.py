@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 from admin import validate_csrf
 from models import db, utcnow
-from premium_models import PremiumCoupon, PremiumPlan
+from premium_models import PremiumCoupon, PremiumPlan, PremiumCouponRedemption
 from premium_access import required
 from premium_resources import integer, parse_local
 
@@ -28,6 +28,52 @@ def coupon_price(plan, code, *, lock=False):
     if amount < 1:
         raise ValueError('Desconto incompatível com o preço.')
     return coupon, amount
+
+def reserve_coupon(coupon, order):
+    """Caller holds the coupon row lock, then persists order and reservation atomically."""
+    if coupon is None:
+        return
+    # SQLite ignores FOR UPDATE: a write to the same row serializes capacity checks.
+    # PostgreSQL uses the locked coupon row for all checkout reservations.
+    if db.engine.dialect.name == 'sqlite':
+        db.session.execute(db.update(PremiumCoupon).where(PremiumCoupon.id==coupon.id)
+                           .values(code=PremiumCoupon.code))
+    db.session.refresh(coupon, with_for_update=True)
+    if not coupon.active or not coupon.starts_at <= utcnow() < coupon.ends_at:
+        raise ValueError('Cupão indisponível para este plano.')
+    active = PremiumCouponRedemption.query.filter(
+        PremiumCouponRedemption.coupon_id==coupon.id,
+        PremiumCouponRedemption.live==order.live,
+        PremiumCouponRedemption.state.in_(('reserved','confirmed')))
+    if coupon.max_uses is not None and active.count() >= coupon.max_uses:
+        raise ValueError('Limite de utilizações do cupão atingido.')
+    if coupon.max_uses_per_owner is not None and active.filter(
+            PremiumCouponRedemption.owner_id==order.owner_id).count() >= coupon.max_uses_per_owner:
+        raise ValueError('Limite de utilizações do cupão atingido.')
+    db.session.flush()
+    db.session.add(PremiumCouponRedemption(order_id=order.id,coupon_id=coupon.id,
+        owner_id=order.owner_id,live=order.live,state='reserved'))
+
+
+def confirm_coupon(order):
+    """Stripe renewals share their original checkout reservation."""
+    row=db.session.get(PremiumCouponRedemption,order.root_id or order.id)
+    if row is None:
+        return  # Orders accepted before the capacity migration.
+    if row.owner_id!=order.owner_id or row.live!=order.live:
+        raise ValueError('Coupon reservation ownership mismatch')
+    # A late verified receipt must still be recorded, even after a release.
+    row.state='confirmed'
+
+
+def release_coupon(order):
+    """Only an authoritative terminal failure releases an unconsumed checkout."""
+    if order.root_id:
+        return  # An unsuccessful Stripe invoice is not a closed agreement.
+    row=db.session.get(PremiumCouponRedemption,order.id)
+    if row and row.state=='reserved':
+        row.state='released'
+
 
 def install_coupons(admin):
     @admin.route('/cupoes', methods=['GET','POST'])
