@@ -89,7 +89,7 @@ def claim_trial(ident):
         abort(409, description='O período experimental destina-se a novas contas Premium.')
     now = utcnow()
     snapshot = {key: getattr(plan,key) for key in
-                ('name','tier','interval','currency','price_minor','benefits','course_limit')}
+                ('name','tier','interval','currency','price_minor','benefits','course_limit','course_quota_period')}
     snapshot.update(trial=True, trial_days=plan.trial_days)
     record = PremiumSubscription(owner_id=account.id,plan_id=plan.id,status='active',starts_at=now,
         ends_at=now+timedelta(days=plan.trial_days),source='complimentary',
@@ -400,6 +400,11 @@ def plan(ident):
                 from premium_resources import integer
                 raw_limit=request.form.get('course_limit','').strip()
                 values['course_limit']=integer(raw_limit,1,100000) if raw_limit else None
+            if 'course_quota_period' in request.form:
+                mode=request.form.get('course_quota_period')
+                if mode not in {'contract','calendar_month'}:
+                    raise ValueError('Escolha um período de quota válido.')
+                values['course_quota_period']=mode
             from premium_commercial import apply_price, update_annual
             apply_price(values, record)
             before = {key: getattr(record, key) for key in values} if record else {}
@@ -548,7 +553,7 @@ def grant():
                 raise ValueError('Esta conta já tem um registo. Altere a assinatura existente.')
             record = PremiumSubscription(owner_id=account.id, plan_id=plan_record.id, starts_at=start, ends_at=end,
                 reason=reason, source='complimentary', plan_snapshot={key: getattr(plan_record, key) for key in
-                    ('name', 'tier', 'interval', 'currency', 'price_minor', 'benefits', 'course_limit')})
+                    ('name', 'tier', 'interval', 'currency', 'price_minor', 'benefits', 'course_limit', 'course_quota_period')})
             db.session.add(record)
             audit('subscription.grant', record, {'owner_id': account.id, 'plan': record.plan_snapshot,
                 'starts_at': start.isoformat(), 'ends_at': end.isoformat(), 'reason': reason, 'source': 'complimentary'})
