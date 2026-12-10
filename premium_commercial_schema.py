@@ -7,8 +7,9 @@ import premium_models
 def upgrade_commercial_schema(connection):
     # This helper is also invoked directly to recover legacy commercial schemas.
     # Ensure newer optional plan columns exist before ORM defaults are inserted.
-    from premium_schema import upgrade_trial_schema
+    from premium_schema import upgrade_trial_schema, upgrade_quota_schema
     upgrade_trial_schema(connection)
+    upgrade_quota_schema(connection)
     inspector = inspect(connection)
     if 'tier' not in {c['name'] for c in inspector.get_columns('premium_plan')}:
         connection.exec_driver_sql("ALTER TABLE premium_plan ADD COLUMN tier VARCHAR(8) NOT NULL DEFAULT 'legacy'")
