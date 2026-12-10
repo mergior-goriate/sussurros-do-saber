@@ -51,6 +51,8 @@ def change_state(order, state, *, cancelled=False):
     order.state=state
     if state in {'failed','expired'}:
         account=lock_account(order.owner_id,live=order.live)
+        from premium_coupons import release_coupon
+        release_coupon(order)
         if account.open_order_id==order.id:account.open_order_id=None
         note(order,'pagamento cancelado' if cancelled else {'failed':'pagamento recusado','expired':'pedido expirado'}[state],'O pagamento não foi confirmado. Não foi concedido um novo período de acesso.')
 
@@ -86,6 +88,8 @@ def post_receipt(order, account, start=None, end=None):
     if order.record_kind!='payment':raise ProviderError('Quote cannot be posted as receipt')
     db.session.add(BillingJournal(event_key=key,order_id=order.id,kind='receipt',debit='gateway_clearing',
         credit='premium_deferred',amount_minor=order.amount_minor,currency=order.currency,live=order.live))
+    from premium_coupons import confirm_coupon
+    confirm_coupon(order)
     order.state='paid'
     if account.open_order_id in {order.id,order.root_id}:account.open_order_id=None
     if order.live:

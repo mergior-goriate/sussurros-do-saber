@@ -13,6 +13,7 @@ def upgrade_premium_schema(connection):
     upgrade_trial_schema(connection)
     upgrade_quota_schema(connection)
     upgrade_advanced_schema(connection)
+    upgrade_coupon_limits_schema(connection)
     if not connection.scalar(select(func.count()).select_from(PremiumPlan.__table__)):
         connection.execute(PremiumPlan.__table__.insert(), [
             dict(name='Premium Mensal', interval='monthly', price_minor=0, currency='MZN',
@@ -62,3 +63,25 @@ def upgrade_quota_schema(connection):
         columns = {c['name'] for c in inspect(connection).get_columns('premium_plan')}
         if 'course_quota_period' not in columns:
             connection.exec_driver_sql("ALTER TABLE premium_plan ADD COLUMN course_quota_period VARCHAR(16) NOT NULL DEFAULT 'contract' CHECK (course_quota_period IN ('contract', 'calendar_month'))")
+
+
+def upgrade_coupon_limits_schema(connection):
+    """Add campaign limits without altering accepted financial snapshots."""
+    from premium_models import PremiumCouponRedemption
+    inspector = inspect(connection)
+    if inspector.has_table('premium_coupon'):
+        columns = {c['name'] for c in inspector.get_columns('premium_coupon')}
+        for name in ('max_uses', 'max_uses_per_owner'):
+            if name not in columns:
+                connection.exec_driver_sql(f'ALTER TABLE premium_coupon ADD COLUMN {name} INTEGER CHECK ({name} IS NULL OR {name} > 0)')
+        additions = {
+            'fixed_minor': 'INTEGER CHECK (fixed_minor IS NULL OR fixed_minor > 0)',
+            'fixed_currency': "VARCHAR(3) CHECK (fixed_currency IS NULL OR fixed_currency IN ('MZN','USD','EUR','ZAR'))",
+            'new_subscribers_only': 'BOOLEAN NOT NULL DEFAULT FALSE',
+            'manual_only': 'BOOLEAN NOT NULL DEFAULT FALSE',
+        }
+        for name, definition in additions.items():
+            if name not in columns:
+                connection.exec_driver_sql(f'ALTER TABLE premium_coupon ADD COLUMN {name} {definition}')
+        if inspector.has_table('billing_order'):
+            PremiumCouponRedemption.__table__.create(connection, checkfirst=True)
