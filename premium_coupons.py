@@ -97,14 +97,26 @@ def install_coupons(admin):
                 row.ends_at = parse_local(request.form.get('ends_at',''))
                 if row.ends_at <= row.starts_at:
                     raise ValueError('A data final deve ser posterior à inicial.')
+                for field in ('max_uses','max_uses_per_owner'):
+                    if field in request.form:
+                        raw = request.form.get(field,'').strip()
+                        setattr(row,field,integer(raw,1,1000000) if raw else None)
+                if row.max_uses is not None and row.max_uses_per_owner is not None and row.max_uses_per_owner > row.max_uses:
+                    raise ValueError('O limite individual não pode exceder o limite global.')
                 row.active = request.form.get('active') == 'on'
                 db.session.add(row)
-                audit('coupon.save',row,{'code':row.code,'percent':row.percent,'active':row.active})
+                audit('coupon.save',row,{'code':row.code,'percent':row.percent,'active':row.active,'max_uses':row.max_uses,'max_uses_per_owner':row.max_uses_per_owner})
                 commit()
                 return redirect(url_for('premium_admin.coupons'))
             except ValueError as exc:
                 db.session.rollback(); error = str(exc)
             except (IntegrityError, StaleDataError):
                 db.session.rollback(); abort(409)
-        return render_template('admin/premium_coupons.html', rows=PremiumCoupon.query.order_by(PremiumCoupon.id.desc()).all(),
+        from sqlalchemy import func
+        stats = {}
+        for coupon_id,live,state,count in db.session.query(PremiumCouponRedemption.coupon_id,
+                PremiumCouponRedemption.live,PremiumCouponRedemption.state,func.count()).group_by(
+                PremiumCouponRedemption.coupon_id,PremiumCouponRedemption.live,PremiumCouponRedemption.state).all():
+            stats.setdefault(coupon_id,{}).setdefault(live,{})[state]=count
+        return render_template('admin/premium_coupons.html', stats=stats, rows=PremiumCoupon.query.order_by(PremiumCoupon.id.desc()).all(),
             plans=PremiumPlan.query.order_by(PremiumPlan.name).all(),error=error),400 if error else 200
