@@ -260,6 +260,10 @@ class PremiumCoupon(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     code = db.Column(db.String(32), nullable=False, unique=True)
     percent = db.Column(db.Integer, nullable=False)
+    fixed_minor = db.Column(db.Integer)
+    fixed_currency = db.Column(db.String(3))
+    new_subscribers_only = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    manual_only = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     max_uses = db.Column(db.Integer)
     max_uses_per_owner = db.Column(db.Integer)
     plan_id = db.Column(db.Integer, db.ForeignKey('premium_plan.id'))
@@ -269,6 +273,7 @@ class PremiumCoupon(db.Model):
     version = db.Column(db.Integer, nullable=False, default=1)
     __mapper_args__ = {'version_id_col': version}
     __table_args__ = (
+        db.CheckConstraint("(fixed_minor IS NULL AND fixed_currency IS NULL) OR (fixed_minor > 0 AND fixed_currency IN ('MZN','USD','EUR','ZAR'))", name='premium_coupon_fixed'),
         db.CheckConstraint('max_uses IS NULL OR max_uses > 0', name='premium_coupon_max_uses'),
         db.CheckConstraint('max_uses_per_owner IS NULL OR max_uses_per_owner > 0', name='premium_coupon_max_owner'),
         db.CheckConstraint('percent BETWEEN 1 AND 90', name='premium_coupon_percent'),
