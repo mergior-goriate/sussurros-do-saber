@@ -67,14 +67,20 @@ def enrollment_for(account, item, resource, sub):
         db.session.execute(db.select(Researcher.id).where(Researcher.id==account.id).with_for_update()).scalar_one()
     existing=db.session.get(PremiumEnrollment,(account.id,item.id))
     if existing:return existing
-    if not entitled(sub):abort(403,description='Uma nova inscrição exige uma subscrição válida.')
+    now=utcnow()
+    if not entitled(sub, now):abort(403,description='Uma nova inscrição exige uma subscrição válida.')
+    from premium_quota import quota_window
+    try:
+        start,end=quota_window(sub.plan_snapshot,sub.starts_at,sub.ends_at,now)
+    except ValueError:
+        abort(409,description='As condições da quota exigem verificação administrativa.')
     limit=sub.plan_snapshot.get('course_limit')
     used=PremiumEnrollment.query.filter(PremiumEnrollment.owner_id==account.id,
-        PremiumEnrollment.enrolled_at>=sub.starts_at,PremiumEnrollment.enrolled_at<sub.ends_at).count()
+        PremiumEnrollment.enrolled_at>=start,PremiumEnrollment.enrolled_at<end).count()
     if limit is not None and used>=limit:abort(403,description='Atingiu o limite de inscrições deste período.')
     days=resource.metadata_fields.get('completion_days')
-    row=PremiumEnrollment(owner_id=account.id,content_id=item.id,
-        deadline=utcnow()+timedelta(days=days) if type(days) is int and 1<=days<=3650 else None)
+    row=PremiumEnrollment(owner_id=account.id,content_id=item.id,enrolled_at=now,
+        deadline=now+timedelta(days=days) if type(days) is int and 1<=days<=3650 else None)
     db.session.add(row);progress_for(account,item)
     audit('course.enroll',item,{'owner_id':account.id,'deadline':row.deadline.isoformat() if row.deadline else None})
     notify(account.id,'learning','Inscrição confirmada',item.title,f'enrollment:{account.id}:{item.id}')
