@@ -15,7 +15,7 @@ def normalized_code(raw):
         raise ValueError('Código de desconto inválido.')
     return code
 
-def coupon_price(plan, code, *, lock=False):
+def coupon_price(plan, code, *, lock=False, owner_id=None, live=None):
     if not code:
         return None, plan.price_minor
     query = PremiumCoupon.query.filter_by(code=normalized_code(code))
@@ -24,7 +24,18 @@ def coupon_price(plan, code, *, lock=False):
     if not coupon or not coupon.active or not coupon.starts_at <= now < coupon.ends_at or coupon.plan_id not in (None, plan.id):
         raise ValueError('Cupão indisponível para este plano.')
     # Integer minor units, round half up; never create a zero-price charge.
-    amount = (plan.price_minor * (100 - coupon.percent) + 50) // 100
+    if coupon.new_subscribers_only:
+        from billing_models import BillingOrder
+        if owner_id is None or live is None or BillingOrder.query.filter(
+                BillingOrder.owner_id==owner_id, BillingOrder.live==live,
+                BillingOrder.state.in_(('paid','refunded'))).first():
+            raise ValueError('Cupão indisponível para este plano.')
+    if coupon.fixed_minor is not None:
+        if coupon.fixed_currency != plan.currency:
+            raise ValueError('Cupão indisponível para este plano.')
+        amount = plan.price_minor - coupon.fixed_minor
+    else:
+        amount = (plan.price_minor * (100 - coupon.percent) + 50) // 100
     if amount < 1:
         raise ValueError('Desconto incompatível com o preço.')
     return coupon, amount
@@ -88,7 +99,19 @@ def install_coupons(admin):
                 row = db.get_or_404(PremiumCoupon, integer(ident)) if ident else PremiumCoupon()
                 if ident: check_version(row)
                 row.code = normalized_code(request.form.get('code',''))
-                row.percent = integer(request.form.get('percent'),1,90)
+                fixed = request.form.get('fixed_minor','').strip()
+                if fixed:
+                    row.fixed_minor = integer(fixed,1,100000000)
+                    row.fixed_currency = request.form.get('fixed_currency','').upper()
+                    if row.fixed_currency not in ('MZN','USD','EUR','ZAR'):
+                        raise ValueError('Moeda inválida.')
+                    row.percent = 1  # Retain compatibility with the historical NOT NULL constraint.
+                else:
+                    row.percent = integer(request.form.get('percent'),1,90)
+                    row.fixed_minor = None
+                    row.fixed_currency = None
+                row.new_subscribers_only = request.form.get('new_subscribers_only')=='on'
+                row.manual_only = request.form.get('manual_only')=='on' or row.new_subscribers_only
                 plan_id = request.form.get('plan_id','')
                 row.plan_id = integer(plan_id) if plan_id else None
                 if row.plan_id and not db.session.get(PremiumPlan,row.plan_id):
@@ -105,7 +128,7 @@ def install_coupons(admin):
                     raise ValueError('O limite individual não pode exceder o limite global.')
                 row.active = request.form.get('active') == 'on'
                 db.session.add(row)
-                audit('coupon.save',row,{'code':row.code,'percent':row.percent,'active':row.active,'max_uses':row.max_uses,'max_uses_per_owner':row.max_uses_per_owner})
+                audit('coupon.save',row,{'code':row.code,'percent':row.percent,'active':row.active,'max_uses':row.max_uses,'max_uses_per_owner':row.max_uses_per_owner,'fixed_minor':row.fixed_minor,'fixed_currency':row.fixed_currency,'new_subscribers_only':row.new_subscribers_only,'manual_only':row.manual_only})
                 commit()
                 return redirect(url_for('premium_admin.coupons'))
             except ValueError as exc:
