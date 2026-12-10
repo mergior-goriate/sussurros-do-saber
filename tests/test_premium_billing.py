@@ -88,7 +88,71 @@ class BillingTests(unittest.TestCase):
                 self.assertEqual(stripe.call_args.args[2]['line_items[0][price_data][unit_amount]'],'40000')
             db.session.rollback()
         finally:
-            db.session.delete(coupon);db.session.commit()
+            coupon.active=False;db.session.commit()
+
+    def test_fixed_coupon_currency_and_manual_checkout(self):
+        from premium_models import PremiumCoupon, PremiumCouponRedemption
+        from premium_coupons import coupon_price
+        from billing import signer
+        coupon=PremiumCoupon(code='FIX-'+secrets.token_hex(4).upper(),percent=1,
+            fixed_minor=10000,fixed_currency='MZN',manual_only=True,max_uses=1,
+            starts_at=utcnow()-timedelta(days=1),ends_at=utcnow()+timedelta(days=1),active=True)
+        db.session.add(coupon);db.session.commit()
+        path='/premium/aderir/'+str(self.plan.id)
+        self.assertEqual(coupon_price(self.plan,coupon.code)[1],40000)
+        coupon.fixed_currency='USD';db.session.flush()
+        with self.assertRaises(ValueError):
+            coupon_price(self.plan,coupon.code)
+        coupon.fixed_currency='MZN';db.session.commit()
+        page=self.client.get(path+'?cupao='+coupon.code)
+        self.assertEqual(page.status_code,200)
+        soup=BeautifulSoup(page.data,'html.parser')
+        self.assertIsNone(soup.select_one('select[name=method] option[value=stripe]'))
+        quote=soup.select_one('input[name=quote]')['value']
+        self.assertEqual(signer().loads(quote)['amount'],40000)
+        with patch('billing.origin',return_value='https://example.test'),patch('billing.create_clicpay',return_value={'clicpay_reference':'CPAY-'+secrets.token_hex(6)}) as provider:
+            response=self.client.post(path,data=dict(quote=quote,csrf_token=self.csrf,method='mpesa',phone='841234567',consent='on'))
+            self.assertEqual(response.status_code,302)
+            order=provider.call_args.args[0]
+            row=db.session.get(PremiumCouponRedemption,order.id)
+            self.assertEqual(row.state,'reserved')
+            self.assertEqual(row.coupon_id,coupon.id)
+            self.assertEqual(order.snapshot['coupon']['fixed_minor'],10000)
+
+    def test_coupon_capacity_and_environment_isolation(self):
+        from premium_models import PremiumCoupon, PremiumCouponRedemption
+        from premium_coupons import reserve_coupon, confirm_coupon, release_coupon
+        coupon=PremiumCoupon(code='CAP-'+secrets.token_hex(4).upper(),percent=20,max_uses=1,
+            max_uses_per_owner=1,starts_at=utcnow()-timedelta(days=1),
+            ends_at=utcnow()+timedelta(days=1),active=True)
+        db.session.add(coupon);db.session.commit()
+        first=self.order()
+        reserve_coupon(coupon,first);db.session.commit()
+        second=self.order()
+        with self.assertRaises(ValueError):
+            reserve_coupon(coupon,second)
+        db.session.rollback()
+        test_order=self.order(live=False)
+        reserve_coupon(coupon,test_order);db.session.commit()
+        release_coupon(first);db.session.commit()
+        reserve_coupon(coupon,second);db.session.commit()
+        confirm_coupon(second);db.session.commit()
+        release_coupon(second);db.session.commit()
+        self.assertEqual(db.session.get(PremiumCouponRedemption,second.id).state,'confirmed')
+        self.assertEqual(db.session.get(PremiumCouponRedemption,test_order.id).state,'reserved')
+
+    def test_new_subscriber_coupon_excludes_paid_history(self):
+        from premium_models import PremiumCoupon
+        from premium_coupons import coupon_price
+        coupon=PremiumCoupon(code='NEW-'+secrets.token_hex(4).upper(),percent=20,new_subscribers_only=True,
+            starts_at=utcnow()-timedelta(days=1),ends_at=utcnow()+timedelta(days=1),active=True)
+        db.session.add(coupon);db.session.commit()
+        self.assertEqual(coupon_price(self.plan,coupon.code,owner_id=self.owner.id,live=True)[1],40000)
+        self.order(state='paid',live=False)
+        self.assertEqual(coupon_price(self.plan,coupon.code,owner_id=self.owner.id,live=True)[1],40000)
+        self.order(state='paid',live=True)
+        with self.assertRaises(ValueError):
+            coupon_price(self.plan,coupon.code,owner_id=self.owner.id,live=True)
 
     def test_expired_coupon_is_rejected_even_with_previous_quote(self):
         from premium_models import PremiumCoupon
