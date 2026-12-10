@@ -139,6 +139,30 @@ class MemberTests(unittest.TestCase):
         self.assertEqual(self.client.get(f'/premium/aulas/{lesson.id}').status_code,403)
         self.assertEqual(PremiumEnrollment.query.count(),1)
 
+    def test_calendar_month_quota_resets_without_reenrolling_existing_courses(self):
+        from datetime import datetime
+        from premium_members import enrollment_for
+        from werkzeug.exceptions import Forbidden
+        sub=self.grant()
+        sub.starts_at=datetime(2026,1,1)
+        sub.ends_at=datetime(2027,1,1)
+        sub.plan_snapshot={**sub.plan_snapshot,'course_limit':1,'course_quota_period':'calendar_month'}
+        resource=self.make_resource(kind='course')
+        other=PremiumContent(title='Curso adicional mensal',summary='Resumo',body='Privado',kind='course',published=True)
+        db.session.add(other);db.session.flush()
+        second=PremiumResource(content_id=other.id,resource_type='course',state='published',plan_ids=[],metadata_fields={})
+        db.session.add(second);db.session.commit()
+        with patch('premium_members.utcnow',return_value=datetime(2026,6,30,21,59)):
+            first=enrollment_for(self.account,self.item,resource,sub)
+            db.session.commit()
+            self.assertEqual(enrollment_for(self.account,self.item,resource,sub).content_id,first.content_id)
+            with self.assertRaises(Forbidden):
+                enrollment_for(self.account,other,second,sub)
+            db.session.rollback()
+        with patch('premium_members.utcnow',return_value=datetime(2026,6,30,22)):
+            enrollment_for(self.account,other,second,sub);db.session.commit()
+        self.assertEqual(PremiumEnrollment.query.filter_by(owner_id=self.account.id).count(),2)
+
     def test_deadline_is_checked_on_server_and_extension_is_audited(self):
         self.grant();self.login();self.csrf();self.make_resource(kind='course')
         self.client.post(f'/premium/cursos/{self.item.id}/inscricao',data={'csrf_token':'premium-csrf'})

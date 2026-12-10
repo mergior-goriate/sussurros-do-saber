@@ -163,7 +163,7 @@ def checkout(ident):
             if previous and previous.status=='active' and previous.ends_at>utcnow() and previous.plan_id!=plan.id:
                 raise ValueError('Pode alterar o plano depois de terminar o período já contratado. A renovação do mesmo plano mantém-se disponível.')
             order=BillingOrder(id=quote['nonce'],owner_id=account.id,plan_id=plan.id,
-                snapshot={**{k:getattr(plan,k) for k in ('name','tier','interval','price_minor','currency','version','benefits','course_limit')},
+                snapshot={**{k:getattr(plan,k) for k in ('name','tier','interval','price_minor','currency','version','benefits','course_limit','course_quota_period')},
                           'terms':plan_terms(plan),'price_minor':amount,'original_price_minor':plan.price_minor,
                           'coupon':dict(code=coupon.code,percent=coupon.percent,version=coupon.version) if coupon else None},
                 amount_minor=amount,currency=plan.currency,method=method,
