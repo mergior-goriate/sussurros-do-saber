@@ -1,0 +1,30 @@
+{% extends 'premium/base.html' %}
+{% block title %}{{ ui('Conta Premium') }} — Sussurros do Saber{% endblock %}
+{% block premium_content %}
+{% set account_form_class = 'premium-member-form' %}
+{% set account_button_class = 'premium-button' %}
+<section class="premium-card premium-auth" aria-labelledby="premium-auth-title">
+  <header>
+    <p class="premium-eyebrow">Sussurros Premium</p>
+    <h1 id="premium-auth-title">{{ ui({
+      'login':'Entrar no Premium', 'register':'Criar conta',
+      'forgot':'Recuperar palavra-passe', 'reset':'Nova palavra-passe',
+      'verify':'Confirme o seu e-mail', 'confirm':'Confirmar conta'
+    }[mode]) }}</h1>
+    {% if mode=='login' %}<p>Use a sua conta do Sussurros do Saber para aceder ao Premium.</p>{% endif %}
+    {% if mode=='verify' %}<p>Confirme o seu e-mail para continuar. Se necessário, solicite uma nova ligação.</p>{% endif %}
+  </header>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="billing-notice" role="{{ 'alert' if category=='error' else 'status' }}">{{ message }}</p>
+  {% endfor %}
+  {% include 'partials/account_auth_form.html' %}
+  <nav class="premium-actions" aria-label="{{ ui('Conta Premium') }}">
+    {% if mode=='login' %}
+      <a href="{{ premium_auth_url('register') }}">Criar conta</a>
+      <a href="{{ premium_auth_url('forgot_password') }}">Esqueci a palavra-passe</a>
+    {% else %}
+      <a href="{{ premium_auth_url('login') }}">Entrar no Premium</a>
+    {% endif %}
+  </nav>
+</section>
+{% endblock %}

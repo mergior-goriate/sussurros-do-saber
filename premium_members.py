@@ -83,7 +83,7 @@ def member_required(view):
     @wraps(view)
     def wrapped(*args,**kwargs):
         account = researcher()
-        if not account: return redirect(url_for('submissions.login'))
+        if not account: return redirect(url_for('premium.login'))
         if not account.active or not account.verified: abort(403,description='Confirme a sua conta para consultar esta área.')
         try:return view(*args,**kwargs)
         except (IntegrityError,StaleDataError):

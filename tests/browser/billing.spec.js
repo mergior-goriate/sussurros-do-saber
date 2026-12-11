@@ -33,11 +33,11 @@ test('confirmation retains accessible layout at mobile, tablet and desktop width
  await expect(page.getByRole('link',{name:'Descarregar comprovativo PDF'})).toBeVisible();
 });
 
-test('monthly and annual plan survive authentication in the existing account form',async({page,context})=>{
+test('monthly and annual plan survive authentication in the Premium account form',async({page,context})=>{
  for(const ident of [fixture.plan,fixture.annual]){
   await context.clearCookies();
   await page.goto(`/premium/aderir/${ident}`);
-  await expect(page).toHaveURL(/submissoes\/entrar/);
+  await expect(page).toHaveURL(/premium\/entrar/);
   const form=page.locator('form').filter({has:page.locator('input[name="premium_return"]')});
   await form.locator('input[name="email"]').fill(fixture.email);
   await form.locator('input[name="password"]').fill(fixture.password);

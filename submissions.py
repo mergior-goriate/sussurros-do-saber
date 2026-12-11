@@ -92,9 +92,7 @@ def private_headers(response):
 
 @submissions_bp.app_context_processor
 def context():
-    from premium_return import selected_plan, auth_url
-    premium_intent=selected_plan()
-    return dict(premium_auth_url=auth_url,premium_auth_token=session.get('premium_return') if premium_intent else None,researcher=researcher(), states=STATES, steps=STEPS, author_fields=AUTHOR_FIELDS,
+    return dict(premium_auth_url=account_auth_url,researcher=researcher(), states=STATES, steps=STEPS, author_fields=AUTHOR_FIELDS,
                 info_fields=INFO_FIELDS, scientific_fields=SCIENTIFIC_FIELDS, required_declarations=REQUIRED_DECLARATIONS,
                 optional_declarations=OPTIONAL_DECLARATIONS, file_kinds=KINDS)
 
@@ -121,13 +119,36 @@ def token_account(token, purpose):
 
 def account_link(account, purpose):
     origin = os.getenv('SITE_URL', 'https://www.sussurrosdosaber.com').rstrip('/')
-    endpoint = 'submissions.verify' if purpose == 'verify' else 'submissions.reset_password'
-    from premium_return import auth_url
-    return origin + auth_url(endpoint, token=account_token(account, purpose))
+    endpoint = 'verify' if purpose == 'verify' else 'reset_password'
+    return origin + account_auth_url(endpoint, token=account_token(account, purpose))
+
+
+def account_plan_intent():
+    from premium_return import preserve_intent
+    if request.args.get('premium_return') or (request.method == 'POST' and request.form.get('premium_return')):
+        return preserve_intent()
+    return None
+
+
+def account_auth_url(endpoint, **values):
+    token = account_plan_intent()
+    blueprint = 'premium' if request.blueprint == 'premium' or token else 'submissions'
+    if token:
+        values['premium_return'] = token
+    return url_for(f'{blueprint}.{endpoint}', **values)
+
+
+def render_account_auth(mode):
+    token = account_plan_intent()
+    if request.blueprint == 'submissions' and request.method == 'GET' and token:
+        endpoint = request.endpoint.split('.', 1)[1]
+        return redirect(url_for(f'premium.{endpoint}', premium_return=token, **(request.view_args or {})))
+    template = 'premium/auth.html' if request.blueprint == 'premium' else 'submissions/auth.html'
+    return render_template(template, mode=mode, premium_auth_token=token)
 
 
 @submissions_bp.route('/criar-conta', methods=['GET', 'POST'])
-@limiter.limit('5 per hour')
+@limiter.shared_limit('5 per hour', scope='portal-account-register')
 def register():
     if request.method == 'POST':
         validate_csrf()
@@ -140,17 +161,17 @@ def register():
             try:
                 db.session.add(account)
                 db.session.flush()
-                notify(account.email, 'Confirme a conta de autor', 'Confirme a sua conta em até 24 horas:\n' + account_link(account, 'verify'))
+                notify(account.email, 'Confirme a sua conta', 'Confirme a sua conta em até 24 horas:\n' + account_link(account, 'verify'))
                 db.session.commit()
             except IntegrityError:
                 db.session.rollback()
             flash('Se este e-mail puder ser registado, receberá uma ligação de confirmação. Se já tem conta, entre ou recupere a palavra-passe.', 'success')
-            return redirect(auth_url('submissions.login'))
-    return render_template('submissions/auth.html', mode='register')
+            return redirect(account_auth_url('login'))
+    return render_account_auth('register')
 
 
 @submissions_bp.route('/entrar', methods=['GET', 'POST'])
-@limiter.limit('10 per 15 minutes')
+@limiter.shared_limit('10 per 15 minutes', scope='portal-account-login')
 def login():
     if request.method == 'POST':
         validate_csrf()
@@ -160,15 +181,16 @@ def login():
         # Fixed cost for unknown users reduces account-enumeration timing differences.
         valid = check_password_hash(account.password_hash if account and account.password_hash else DUMMY_PASSWORD_HASH, password)
         if account and account.password_hash and valid:
-            from premium_return import preserve_intent, resume_url
-            premium_token=preserve_intent()
+            from premium_return import resume_url
+            premium_token=account_plan_intent()
             session.clear()
             session.permanent = True
             session['researcher_id'] = account.id
             session['researcher_nonce'] = account.token_nonce
-            return redirect(resume_url(account,premium_token) or url_for('submissions.mine' if account.verified else 'submissions.verify_notice'))
+            home = 'premium.member_dashboard' if request.blueprint == 'premium' else 'submissions.mine'
+            return redirect(resume_url(account,premium_token) or (url_for(home) if account.verified else account_auth_url('verify_notice')))
         flash('E-mail ou palavra-passe incorretos.', 'error')
-    return render_template('submissions/auth.html', mode='login')
+    return render_account_auth('login')
 
 
 @submissions_bp.post('/sair')
@@ -180,17 +202,17 @@ def logout():
 
 
 @submissions_bp.route('/confirmacao', methods=['GET', 'POST'])
-@limiter.limit('4 per hour')
+@limiter.shared_limit('4 per hour', scope='portal-account-verification')
 def verify_notice():
     account = researcher()
     if not account:
-        return redirect(auth_url('submissions.login'))
+        return redirect(account_auth_url('login'))
     if request.method == 'POST':
         validate_csrf()
-        notify(account.email, 'Confirme a conta de autor', 'Confirme a sua conta:\n' + account_link(account, 'verify'))
+        notify(account.email, 'Confirme a sua conta', 'Confirme a sua conta:\n' + account_link(account, 'verify'))
         db.session.commit()
         flash('Ligação de confirmação solicitada.', 'success')
-    return render_template('submissions/auth.html', mode='verify')
+    return render_account_auth('verify')
 
 
 @submissions_bp.route('/confirmar/<token>', methods=['GET', 'POST'])
@@ -200,13 +222,14 @@ def verify(token):
         validate_csrf()
         account.verified = True
         db.session.commit()
-        flash('Conta confirmada. Pode entrar e submeter o manuscrito.', 'success')
-        return redirect(auth_url('submissions.login'))
-    return render_template('submissions/auth.html', mode='confirm')
+        message = 'Conta confirmada.' if request.blueprint == 'premium' else 'Conta confirmada. Pode entrar e submeter o manuscrito.'
+        flash(message, 'success')
+        return redirect(account_auth_url('login'))
+    return render_account_auth('confirm')
 
 
 @submissions_bp.route('/recuperar', methods=['GET', 'POST'])
-@limiter.limit('4 per hour')
+@limiter.shared_limit('4 per hour', scope='portal-account-recovery')
 def forgot_password():
     if request.method == 'POST':
         validate_csrf()
@@ -215,12 +238,12 @@ def forgot_password():
             notify(account.email, 'Recuperar palavra-passe', 'Ligação válida por uma hora:\n' + account_link(account, 'reset'))
             db.session.commit()
         flash('Se existir uma conta, receberá uma ligação de recuperação.', 'success')
-        return redirect(auth_url('submissions.login'))
-    return render_template('submissions/auth.html', mode='forgot')
+        return redirect(account_auth_url('login'))
+    return render_account_auth('forgot')
 
 
 @submissions_bp.route('/recuperar/<token>', methods=['GET', 'POST'])
-@limiter.limit('10 per hour')
+@limiter.shared_limit('10 per hour', scope='portal-account-reset')
 def reset_password(token):
     account = token_account(token, 'reset')
     if not account.password_hash:
@@ -234,13 +257,21 @@ def reset_password(token):
             account.password_hash = generate_password_hash(password)
             account.token_nonce = secrets.token_hex(24)
             db.session.commit()
-            from premium_return import preserve_intent
-            premium_token=preserve_intent()
+            destination=account_auth_url('login')
             session.clear()
-            if premium_token:session['premium_return']=premium_token
             flash('Palavra-passe atualizada. Entre novamente.', 'success')
-            return redirect(auth_url('submissions.login'))
-    return render_template('submissions/auth.html', mode='reset')
+            return redirect(destination)
+    return render_account_auth('reset')
+
+
+def install_premium_account(blueprint):
+    # Both entry points use the same credentials, session and rate-limit scopes.
+    for rule, view in (
+        ('/entrar', login), ('/criar-conta', register),
+        ('/confirmacao', verify_notice), ('/confirmar/<token>', verify),
+        ('/recuperar', forgot_password), ('/recuperar/<token>', reset_password),
+    ):
+        blueprint.add_url_rule(rule, view_func=view, methods=['GET', 'POST'])
 
 
 def owned(ident, lock=False):

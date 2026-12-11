@@ -589,3 +589,24 @@
   .premium-shell .premium-membership .premium-facts { grid-template-columns: minmax(0, 1fr); }
   .premium-public-workspace-nav .premium-nav-links a { font-size: 13px; }
 }
+
+.premium-shell .premium-auth {
+  max-width: 36rem;
+  margin: 32px auto;
+  padding: clamp(20px, 4vw, 42px);
+  border-top: 3px solid var(--pm-accent);
+}
+.premium-shell .premium-auth h1 { font-size: clamp(30px, 4vw, 44px); }
+.premium-shell .premium-auth .premium-member-form {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.premium-auth .premium-member-form .premium-button {
+  justify-self: stretch;
+}
+.premium-auth .premium-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
