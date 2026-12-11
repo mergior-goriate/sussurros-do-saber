@@ -30,6 +30,7 @@ class SubscriptionJourneyTests(unittest.TestCase):
             response=self.client.get('/premium/aderir/'+str(plan.id))
             self.assertIn('/submissoes/entrar',response.location)
             login=self.client.get(response.location)
+            self.assertNotIn('Está a concluir uma subscrição Premium.', login.get_data(as_text=True))
             soup=BeautifulSoup(login.data,'html.parser')
             response=self.client.post('/submissoes/entrar',data=dict(email=self.owner.email,password='Synthetic-password-123!',
                 csrf_token=soup.select_one('[name=csrf_token]')['value'],premium_return=soup.select_one('[name=premium_return]')['value']))
