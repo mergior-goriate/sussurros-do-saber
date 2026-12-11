@@ -42,7 +42,10 @@
     {% for plan in plans %}
     {% set can_checkout = billing_plan_methods(plan) %}
     <article class="premium-card premium-plan-card {% if plan.interval=='annual' %}premium-plan-annual{% endif %}" aria-labelledby="premium-plan-{{ plan.id }}">
-      <div class="premium-plan-top"><p class="premium-eyebrow">{{ intervals[plan.interval] }}</p><span class="premium-period-chip">{{ '12 meses' if plan.interval=='annual' else '1 mês' }}</span></div>
+      <header class="premium-plan-top">
+        <p class="premium-plan-ribbon">{{ intervals[plan.interval] }}</p>
+        <span class="premium-period-chip">{{ '12 meses' if plan.interval=='annual' else '1 mês' }}</span>
+      </header>
       <h3 id="premium-plan-{{ plan.id }}">{{ plan.name }}</h3>
       <p class="premium-price">{{ '%.2f'|format(plan.price_minor / 100) }} <span>{{ plan.currency }}</span><small> / {{ 'mês' if plan.interval == 'monthly' else 'ano' }}</small></p>
       {% set saving=premium_annual_saving(plan) %}{% if saving is not none %}<p class="premium-badge">Poupe 20%: {{ '%.2f'|format(saving/100) }} {{ plan.currency }} por ano</p>{% endif %}

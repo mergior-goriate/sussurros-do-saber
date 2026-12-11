@@ -212,3 +212,23 @@ test('plan terms show the price and available action on desktop and mobile', asy
     await page.screenshot({ path: `test-results/premium-conditions-${width}.png`, fullPage: true });
   }
 });
+
+test('expanding annual benefits does not stretch the monthly plan', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/premium');
+  const reject = page.getByRole('button', { name: 'Recusar não essenciais', exact: true });
+  if (await reject.isVisible()) await reject.click();
+
+  const monthly = page.getByRole('article').filter({ has: page.locator(`#premium-plan-${fixture.plan_id}`) });
+  const annual = page.getByRole('article').filter({ has: page.locator(`#premium-plan-${fixture.annual_plan_id}`) });
+  await expect(monthly.locator('.premium-plan-ribbon')).toHaveText(/Mensal/i);
+  await expect(annual.locator('.premium-plan-ribbon')).toHaveText(/Anual/i);
+  const monthlyBefore = await monthly.boundingBox();
+  const annualBefore = await annual.boundingBox();
+  await annual.getByText('Benefícios incluídos', { exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(annual.getByText('Livros digitais', { exact: true })).toBeVisible();
+  expect((await annual.boundingBox()).height).toBeGreaterThan(annualBefore.height);
+  expect((await monthly.boundingBox()).height).toBeCloseTo(monthlyBefore.height, 0);
+  await expect(monthly.getByRole('link', { name: 'Consultar condições' })).toBeVisible();
+});
