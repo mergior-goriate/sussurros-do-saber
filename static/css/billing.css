@@ -1,3 +1,22 @@
 .billing-panel{max-width:800px;margin:32px auto!important}.billing-form{display:grid;gap:12px}.billing-form label{font-size:14px;font-weight:600}.billing-form :is(input:not([type=checkbox]),select){width:100%;max-width:100%;min-width:0;min-height:46px;background:var(--pm-bg);color:var(--pm-ink);padding:12px;border:1px solid var(--pm-line);border-radius:8px}.billing-form .billing-check{display:flex;gap:12px;align-items:flex-start;padding:10px 0;line-height:1.6}.billing-check input{width:20px;height:20px;margin-top:4px;flex-shrink:0}.premium-shell .billing-notice{background:var(--pm-tint);color:var(--pm-ink);border-left:3px solid var(--pm-accent);padding:16px;font-size:14px}.billing-reference{overflow-wrap:anywhere;font-family:monospace}.billing-panel form{margin:20px 0}.billing-form p{font-size:13px}.billing-form button{justify-self:start}@media(max-width:480px){.billing-panel{padding:18px}.billing-form button{width:100%}}
 .premium-shell .billing-confirmation{max-width:1080px}.billing-checkout-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:32px;margin-top:24px}.billing-checkout-summary{padding:24px;background:var(--pm-tint);border:1px solid var(--pm-line);border-radius:14px;min-width:0}.billing-total{font-size:clamp(26px,4vw,36px)!important;font-weight:700;line-height:1.2}.billing-total span{font-size:16px}.billing-confirmation :is(p,li){line-height:1.7}.billing-confirmation h3{margin:24px 0 12px}.billing-form [hidden]{display:none}.billing-confirmation :focus-visible{outline:3px solid var(--pm-accent);outline-offset:3px}
 @media(max-width:760px){.billing-checkout-grid{grid-template-columns:1fr;gap:20px}.billing-checkout-summary{padding:18px}}
+
+.premium-shell .billing-confirmation {
+  max-width: none;
+  padding: clamp(18px, 4vw, 42px);
+  border-radius: var(--pm-radius);
+}
+.premium-shell .billing-checkout-grid > section { margin: 0; }
+.billing-checkout-grid { align-items: start; }
+.billing-checkout-summary {
+  padding: clamp(16px, 3vw, 30px);
+  background: var(--pm-card);
+  box-shadow: inset 0 3px #c9a357;
+}
+.premium-shell .billing-checkout-summary > h2 { margin-top: 0; }
+.premium-shell .billing-notice { border-radius: 9px; }
+.billing-confirmation [data-billing-checkout] {
+  border-top: 1px solid var(--pm-line);
+  padding-top: 18px;
+}

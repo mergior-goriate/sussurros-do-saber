@@ -273,3 +273,23 @@
   .premium-workspace .premium-admin-search>button{width:100%}
   .premium-workspace-nav>*{flex:1 1 132px}
 }
+
+/* A shared surface for Premium editors, settings and reports. */
+.premium-workspace .premium-workspace-header {
+  border-radius: 22px;
+  box-shadow: 0 8px 28px rgb(13 33 58 / .12);
+}
+.premium-workspace .premium-admin-section {
+  border-top: 1px solid var(--pa-line);
+  padding-top: clamp(16px, 3vw, 28px);
+}
+.premium-workspace .premium-dashboard-stats > div {
+  border-radius: 16px;
+  box-shadow: 0 8px 22px rgb(13 33 58 / .05);
+}
+.premium-workspace .premium-dashboard-stats > div > a {
+  border-top: 1px solid var(--pa-line);
+  padding-top: 12px;
+}
+.premium-workspace .premium-admin-card,
+.premium-workspace .premium-admin-form { border-radius: 16px; }
