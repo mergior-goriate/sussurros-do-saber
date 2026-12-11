@@ -124,7 +124,7 @@
 .premium-empty>.premium-secondary {margin-top:6px}
 .premium-shell .premium-plans-section {padding:28px;background:var(--pm-card)}
 .premium-shell .premium-plans-intro {max-width:80ch;font-size:14px;line-height:1.7}
-.premium-shell .premium-plans-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
+.premium-shell .premium-plans-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
 .premium-shell .premium-plan-card {padding:26px;gap:0;border-radius:16px;box-shadow:0 8px 28px #102c4905}
 .premium-shell .premium-plan-card:only-child {grid-column:1/-1;max-width:540px;width:100%}
 .premium-shell .premium-plan-annual {border-top-color:var(--pm-gold)}
@@ -432,14 +432,62 @@
   padding: clamp(16px, 3.2vw, 42px);
   border-radius: var(--pm-radius);
 }
+/* The accent identifies the billing period. Cards keep their own height. */
 .premium-shell .premium-plans-redesign .premium-plan-card {
-  padding: clamp(20px, 2.8vw, 36px);
-  border-top: 1px solid var(--pm-line);
-  border-radius: 18px;
+  --plan-accent: #ffb483;
+  --plan-on-accent: #321b0e;
+  --pm-bg: #183550;
+  --pm-card: #11293f;
+  --pm-ink: #f7fbff;
+  --pm-muted: #d8e6f2;
+  --pm-line: #557088;
+  --pm-accent: var(--plan-accent);
+  --pm-tint: #23445f;
+  padding: 0 clamp(16px, 3vw, 34px) clamp(20px, 3vw, 34px);
+  border: 1px solid var(--pm-line);
+  border-radius: 20px;
+  background: linear-gradient(150deg, #234763, var(--pm-bg) 42%);
+  color: var(--pm-ink);
+  box-shadow: var(--pm-shadow);
 }
 .premium-shell .premium-plans-redesign .premium-plan-annual {
-  border-color: var(--pm-line);
-  box-shadow: inset 0 3px #c9a357, var(--pm-shadow);
+  --plan-accent: #8fe1d4;
+  --plan-on-accent: #0b302c;
+}
+.premium-shell .premium-plan-card .premium-plan-top {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.premium-shell .premium-plan-card .premium-plan-ribbon {
+  margin: -1px 0 0;
+  padding: 11px 19px 19px;
+  background: var(--plan-accent);
+  color: var(--plan-on-accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.5;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.premium-shell .premium-plan-card .premium-period-chip {
+  margin-top: 12px;
+}
+.premium-shell .premium-plans-redesign .premium-plan-card .premium-price {
+  border: 1px solid var(--pm-line);
+  border-radius: 12px;
+  padding: 14px clamp(10px, 2vw, 20px);
+  background: var(--pm-card);
+}
+.premium-shell .premium-plans-redesign .premium-plan-card > .premium-button {
+  margin-top: 0;
+  border-color: transparent;
+  background: var(--plan-accent);
+  color: var(--plan-on-accent);
+}
+.premium-shell .premium-plans-redesign .premium-plan-card > .premium-button:hover {
+  background: color-mix(in srgb, var(--plan-accent) 86%, white);
 }
 .premium-shell .premium-plans-redesign .premium-price,
 .premium-shell .premium-contract-summary .premium-price {

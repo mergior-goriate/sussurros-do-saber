@@ -26,9 +26,11 @@ with app.app_context():
     admin = AdminUser(username='premium-admin-'+token, display_name='Gestor Premium', password_hash='unused',
                       is_superadmin=True, two_factor_enabled=True, totp_secret='JBSWY3DPEHPK3PXP')
     plan = PremiumPlan(name='Plano de teste '+token, interval='monthly', price_minor=15000, currency='MZN', active=True)
+    annual = PremiumPlan(name='Plano anual de teste '+token, interval='annual', price_minor=180000,
+                         currency='MZN', active=True, benefits=['Biblioteca Exclusiva', 'Livros digitais'])
     content = PremiumContent(title='Curso de teste '+token, summary='Descrição pública de um curso especializado.', kind='course', category='Investigação de teste',
                              body='CONTEUDO-RESERVADO-'+token+'\n\n## Aprender\n\nExplicação de teste.', published=True)
-    db.session.add_all([account, free, admin, plan, content]); db.session.flush()
+    db.session.add_all([account, free, admin, plan, annual, content]); db.session.flush()
     db.session.add(PremiumSubscription(owner_id=account.id, plan_id=plan.id, starts_at=utcnow()-timedelta(days=1),
         ends_at=utcnow()+timedelta(days=30), status='active', source='complimentary', reason='Oferta de teste isolado',
         plan_snapshot=dict(name=plan.name,interval='monthly',currency='MZN',price_minor=15000)))
@@ -40,7 +42,7 @@ with app.app_context():
     db.session.add(pdf);db.session.commit()
     serializer=app.session_interface.get_signing_serializer(app)
     print(json.dumps(dict(book_id=book.id,book_title=book.title,pdf_id=pdf.id,content_id=content.id, title=content.title, secret='CONTEUDO-RESERVADO-'+token,
-        owner_id=free.id, plan_name=plan.name, plan_id=plan.id,
+        owner_id=free.id, plan_name=plan.name, plan_id=plan.id, annual_plan_id=annual.id,
         member_cookie=serializer.dumps(dict(researcher_id=account.id,researcher_nonce=token)),
         free_cookie=serializer.dumps(dict(researcher_id=free.id,researcher_nonce=token)),
         admin_cookie=serializer.dumps(dict(admin_authenticated=True,admin_id=admin.id,admin_superuser=True,
