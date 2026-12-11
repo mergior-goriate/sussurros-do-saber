@@ -81,14 +81,20 @@ class MemberTests(unittest.TestCase):
         self.make_resource(kind='course',plan_ids=[self.plan.id])
         self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code,200)
 
-    def test_panel_requires_membership_but_keeps_records_after_expiry(self):
+    def test_panel_without_membership_shows_plans_but_keeps_courses_protected(self):
         self.assertEqual(self.client.get('/premium/painel').status_code,302)
-        self.login();self.assertEqual(self.client.get('/premium/painel').status_code,403)
+        self.login()
+        onboard = self.client.get('/premium/painel')
+        self.assertEqual(onboard.status_code, 200)
+        self.assertIn('Ver planos Premium', onboard.text)
+        self.assertIn('private, no-store', onboard.headers['Cache-Control'])
+        self.assertIn('noindex', onboard.headers['X-Robots-Tag'])
+        self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code, 403)
         self.assertEqual(PremiumSubscription.query.count(),0)
         sub=self.grant()
         response=self.client.get('/premium/painel')
         self.assertEqual(response.status_code,200,response.text)
-        self.assertIn('O meu Prémio',response.text)
+        self.assertIn('Painel Premium',response.text)
         sub.ends_at=utcnow()-timedelta(days=2);sub.starts_at=utcnow()-timedelta(days=5);db.session.commit()
         self.assertEqual(self.client.get('/premium/painel').status_code,200)
         self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code,403)
@@ -113,7 +119,10 @@ class MemberTests(unittest.TestCase):
         panel = '/premium/painel'
         course_url = f'/premium/cursos/{allowed.content_id}/inscricao'
         lesson_url = f'/premium/aulas/{lesson.id}'
-        self.assertEqual(self.client.get(panel).status_code, 403)
+        without_plan = self.client.get(panel)
+        self.assertEqual(without_plan.status_code, 200)
+        self.assertNotIn(course_url, without_plan.text)
+        self.assertIn('Ver planos Premium', without_plan.text)
         self.assertEqual(self.client.get(lesson_url).status_code, 403)
 
         order = self.paid_order()

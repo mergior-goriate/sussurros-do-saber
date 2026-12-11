@@ -175,9 +175,7 @@ def install_members(public, admin):
         from billing_models import BillingAccount, BillingOrder
         account=reader();sub=subscription_for(account)
         historical=PremiumSubscription.query.filter_by(owner_id=account.id).first()
-        # Historical members keep access to their records after expiry; no free tier is created.
-        if not historical:
-            return render_template('premium/member_unavailable.html'),403
+        # The workspace also shows onboarding and payment history before a plan starts.
         courses=PremiumContent.query.join(PremiumProgress,PremiumProgress.content_id==PremiumContent.id).filter(
             PremiumProgress.owner_id==account.id,PremiumContent.published.is_(True),visible_clause()).order_by(
             PremiumProgress.updated_at.desc()).options(load_only(
@@ -187,7 +185,7 @@ def install_members(public, admin):
         certificates=PremiumCertificate.query.filter_by(owner_id=account.id).order_by(PremiumCertificate.issued_at.desc()).limit(6).all()
         requests=PremiumServiceRequest.query.filter_by(owner_id=account.id).order_by(PremiumServiceRequest.created_at.desc()).limit(6).all()
         payments=BillingOrder.query.filter_by(owner_id=account.id).order_by(BillingOrder.created_at.desc()).limit(5).all()
-        agreement=db.session.get(BillingAccount,(account.id,True)) if historical.source=='billing' else None
+        agreement=db.session.get(BillingAccount,(account.id,True)) if historical and historical.source=='billing' else None
         state='Acesso suspenso para verificação' if historical and not sub else subscription_label(sub)
         from premium_features import completion
         progress={item.id:completion(item,account) for item in courses}

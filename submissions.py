@@ -198,7 +198,7 @@ def logout():
     validate_csrf()
     session.clear()
     session['google_prompt_suppressed'] = True
-    return redirect(url_for('journals'))
+    return redirect(url_for('premium.index' if request.blueprint == 'premium' else 'journals'))
 
 
 @submissions_bp.route('/confirmacao', methods=['GET', 'POST'])
@@ -272,6 +272,7 @@ def install_premium_account(blueprint):
         ('/recuperar', forgot_password), ('/recuperar/<token>', reset_password),
     ):
         blueprint.add_url_rule(rule, view_func=view, methods=['GET', 'POST'])
+    blueprint.add_url_rule('/sair', view_func=logout, methods=['POST'])
 
 
 def owned(ident, lock=False):
