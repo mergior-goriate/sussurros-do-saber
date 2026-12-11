@@ -35,7 +35,9 @@
   <div class="premium-plans-overview">
     <header><h2 id="plans-title">Planos Premium</h2></header>
     <span class="premium-badge premium-availability"><span class="premium-dot" aria-hidden="true"></span> {{ ('Pagamentos disponíveis' if billing_live else 'Ambiente de testes') if billing_available else 'Em preparação' }}</span>
-    <div class="premium-plans-notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10v7 M12 6v1"/></svg><p class="premium-plans-intro">{% if billing_available %}Escolha um plano e consulte os meios de pagamento disponíveis. Nas carteiras móveis a renovação é manual; no cartão Stripe exige autorização para renovação automática.{% else %}Estamos a preparar o Premium. A contratação e os pagamentos ainda não estão disponíveis. Os preços apresentados são informativos; não é efectuada qualquer cobrança.{% endif %}</p></div>
+    {% if billing_available %}
+      <div class="premium-plans-notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10v7 M12 6v1"/></svg><p class="premium-plans-intro">Escolha um plano e consulte os meios de pagamento disponíveis. Nas carteiras móveis a renovação é manual; no cartão Stripe exige autorização para renovação automática.</p></div>
+    {% endif %}
     <a class="premium-plans-library" href="{{ url_for('premium.library') }}">Conhecer a biblioteca <span aria-hidden="true">↗</span></a>
   </div>
   <div class="premium-grid premium-plans-grid">
