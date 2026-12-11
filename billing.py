@@ -79,9 +79,9 @@ def reader_required(view):
             if not plan.active:abort(404)
             remember_plan(ident)
         account=researcher()
-        if not account:return redirect(auth_url('submissions.login'))
+        if not account:return redirect(auth_url('premium.login'))
         if not account.verified:
-            if request.endpoint=='billing.checkout':return redirect(auth_url('submissions.verify_notice'))
+            if request.endpoint=='billing.checkout':return redirect(auth_url('premium.verify_notice'))
             abort(403,description='Confirme o seu e-mail antes de efectuar um pagamento.')
         return view(*args,**kwargs)
     return wrapped

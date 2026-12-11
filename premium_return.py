@@ -16,7 +16,12 @@ def remember_plan(ident):
 
 def selected_plan():
     form_token=None
-    if request.endpoint in {'submissions.login','submissions.register','submissions.verify','submissions.verify_notice','submissions.forgot_password','submissions.reset_password','reader.login','google_auth.login'}:
+    if request.endpoint in {
+        'submissions.login', 'submissions.register', 'submissions.verify', 'submissions.verify_notice',
+        'submissions.forgot_password', 'submissions.reset_password', 'reader.login', 'google_auth.login',
+        'premium.login', 'premium.register', 'premium.verify', 'premium.verify_notice',
+        'premium.forgot_password', 'premium.reset_password',
+    }:
         try:form_token=request.form.get('premium_return')
         except HTTPException:pass  # Error pages must not parse an already rejected request body.
     token=form_token or request.args.get('premium_return') or session.get('premium_return')
@@ -45,5 +50,5 @@ def resume_url(account, token):
     session['premium_return']=token
     ident=selected_plan()
     if not ident:return None
-    if not account.verified:return auth_url('submissions.verify_notice')
+    if not account.verified:return auth_url('premium.verify_notice')
     return url_for('billing.checkout',ident=ident)

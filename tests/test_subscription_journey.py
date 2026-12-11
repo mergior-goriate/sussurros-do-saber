@@ -2,6 +2,7 @@
 import os
 import unittest
 from unittest.mock import patch
+from urllib.parse import urlsplit
 from bs4 import BeautifulSoup
 from werkzeug.security import generate_password_hash
 import test_premium_billing as fixtures
@@ -11,6 +12,7 @@ from premium_models import PremiumPlan, PremiumSubscription
 from submission_models import Researcher
 from billing_models import BillingOrder, BillingJournal
 from billing_service import post_receipt, lock_account, reconcile_clicpay, audit_finance
+from submission_models import EditorialNotification
 
 
 class SubscriptionJourneyTests(unittest.TestCase):
@@ -21,28 +23,6 @@ class SubscriptionJourneyTests(unittest.TestCase):
     purchase_form=fixtures.BillingTests.purchase_form
     admin=fixtures.BillingTests.admin
 
-    def test_premium_dashboard_sign_in_requires_an_active_membership(self):
-        password = 'Synthetic-password-123!'
-        self.owner.password_hash = generate_password_hash(password)
-        db.session.commit()
-        panel = '/premium/painel'
-        with self.client.session_transaction() as session:
-            session.clear()
-        response = self.client.get(panel)
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.location, '/submissoes/entrar?painel_premium=1')
-        login_url = response.location
-        login = self.client.get(login_url)
-        csrf = BeautifulSoup(login.data, 'html.parser').select_one('[name=csrf_token]')['value']
-        form = {'email': self.owner.email, 'password': password, 'csrf_token': csrf}
-        self.assertEqual(self.client.post(login_url, data=form).location, panel)
-        self.assertEqual(self.client.get(panel).status_code, 403)
-
-        order = self.order()
-        post_receipt(order, lock_account(self.owner.id))
-        db.session.commit()
-        self.assertEqual(self.client.get(panel).status_code, 200)
-
     def test_monthly_and_annual_selection_survive_existing_login(self):
         self.owner.password_hash=generate_password_hash('Synthetic-password-123!')
         annual=PremiumPlan(name='Synthetic annual',interval='annual',price_minor=123456,currency='MZN',active=True)
@@ -50,14 +30,45 @@ class SubscriptionJourneyTests(unittest.TestCase):
         for plan in (self.plan,annual):
             with self.client.session_transaction() as session:session.clear()
             response=self.client.get('/premium/aderir/'+str(plan.id))
-            self.assertIn('/submissoes/entrar',response.location)
-            login=self.client.get(response.location)
+            self.assertIn('/premium/entrar',response.location)
+            login_url = response.location
+            legacy_url = login_url.replace('/premium/entrar', '/submissoes/entrar', 1)
+            self.assertEqual(self.client.get(legacy_url).location, login_url)
+            login=self.client.get(login_url)
+            self.assertNotIn('Área de submissões científicas',login.text)
             self.assertNotIn('Está a concluir uma subscrição Premium.', login.get_data(as_text=True))
             soup=BeautifulSoup(login.data,'html.parser')
-            response=self.client.post('/submissoes/entrar',data=dict(email=self.owner.email,password='Synthetic-password-123!',
+            response=self.client.post(login_url,data=dict(email=self.owner.email,password='Synthetic-password-123!',
                 csrf_token=soup.select_one('[name=csrf_token]')['value'],premium_return=soup.select_one('[name=premium_return]')['value']))
             self.assertEqual(response.location,'/premium/aderir/'+str(plan.id))
             self.assertIn(b'Confirmar subscri',self.client.get(response.location).data)
+
+    def test_premium_account_routes_keep_the_author_area_separate(self):
+        password = 'Synthetic-password-123!'
+        self.owner.password_hash = generate_password_hash(password)
+        db.session.commit()
+        with self.client.session_transaction() as session:
+            session.clear()
+        login_path = '/premium/entrar'
+        panel_path = '/premium/painel'
+        self.assertEqual(self.client.get(panel_path).location, login_path)
+        login = self.client.get(login_path)
+        self.assertIn('private, no-store', login.headers['Cache-Control'])
+        self.assertIn('noindex', login.headers['X-Robots-Tag'])
+        self.assertIn('Entrar no Premium', login.text)
+        self.assertNotIn('Área de submissões científicas', login.text)
+        self.assertIn('/premium/criar-conta', login.text)
+        self.assertIn('/premium/recuperar', login.text)
+        for path in ('/premium/criar-conta', '/premium/recuperar'):
+            page = self.client.get(path)
+            self.assertEqual(page.status_code, 200)
+            self.assertNotIn('Área de submissões científicas', page.text)
+        self.assertIn('Área de submissões científicas', self.client.get('/submissoes/entrar').text)
+        fields = {'email': self.owner.email, 'password': password}
+        self.assertEqual(self.client.post(login_path, data=fields).status_code, 400)
+        fields['csrf_token'] = BeautifulSoup(login.data, 'html.parser').select_one('[name=csrf_token]')['value']
+        self.assertEqual(self.client.post(login_path, data=fields).location, panel_path)
+        self.assertEqual(self.client.get(panel_path).status_code, 403)
 
     def test_invalid_intent_cannot_redirect_to_external_url(self):
         with self.client.session_transaction() as session:
@@ -65,6 +76,34 @@ class SubscriptionJourneyTests(unittest.TestCase):
         response=self.client.get('/submissoes/entrar?premium_return=https://attacker.invalid')
         self.assertEqual(response.status_code,200)
         self.assertNotIn(b'name="premium_return"',response.data)
+
+    def test_premium_confirmation_and_password_reset_links_keep_their_area(self):
+        def submit(path, **fields):
+            page = self.client.get(path)
+            self.assertEqual(page.status_code, 200)
+            self.assertNotIn('Área de submissões científicas', page.text)
+            fields['csrf_token'] = BeautifulSoup(page.data, 'html.parser').select_one('[name=csrf_token]')['value']
+            return self.client.post(path, data=fields)
+
+        def link_path():
+            row = EditorialNotification.query.filter_by(recipient=self.owner.email).order_by(EditorialNotification.id.desc()).first()
+            return urlsplit(row.body.splitlines()[-1]).path
+
+        self.owner.verified = False
+        self.owner.password_hash = generate_password_hash('Initial-password-123!')
+        db.session.commit()
+        self.assertEqual(submit('/premium/confirmacao').status_code, 200)
+        confirmation = link_path()
+        self.assertTrue(confirmation.startswith('/premium/confirmar/'))
+        self.assertEqual(submit(confirmation).location, '/premium/entrar')
+        self.assertTrue(self.owner.verified)
+
+        self.assertEqual(submit('/premium/recuperar', email=self.owner.email).location, '/premium/entrar')
+        reset = link_path()
+        self.assertTrue(reset.startswith('/premium/recuperar/'))
+        self.assertEqual(submit(reset, password='Updated-password-123!').location, '/premium/entrar')
+        self.assertEqual(submit('/premium/entrar', email=self.owner.email, password='Updated-password-123!').location,
+                         '/premium/painel')
 
     def test_disabled_checkout_cannot_create_order(self):
         with patch.dict(os.environ,{'PREMIUM_PAYMENTS_ENABLED':'false'}):

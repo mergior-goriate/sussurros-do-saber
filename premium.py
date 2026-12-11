@@ -10,7 +10,7 @@ from admin import validate_csrf, protect_admin_responses
 from extensions import limiter
 from models import db, utcnow
 from submission_models import Researcher
-from submissions import researcher
+from submissions import researcher, install_premium_account
 from premium_models import PremiumPlan, PremiumSubscription, PremiumContent, PremiumAudit
 from premium_access import required as premium_required, can as premium_can
 
@@ -603,6 +603,7 @@ install_features(premium_bp, premium_admin_bp)
 
 from premium_members import install_members
 install_members(premium_bp, premium_admin_bp)
+install_premium_account(premium_bp)
 
 from premium_open_books import install_open_books
 install_open_books(premium_admin_bp)
