@@ -572,6 +572,15 @@
 .premium-shell .premium-membership .premium-member-actions { margin-bottom: 0; }
 .premium-shell .premium-member-sections .premium-card h2 { font-size: 23px; }
 
+.premium-shell .premium-member-course-section { margin: 28px 0; }
+.premium-member-course-grid { margin-top: 14px; }
+.premium-member-course {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.premium-member-course > :is(form, .premium-button) { margin-top: auto; }
+
 @media (max-width: 760px) {
   .premium-shell .premium-hero, .premium-contract { grid-template-columns: minmax(0, 1fr); }
   .premium-contract-summary { grid-row: 1; }

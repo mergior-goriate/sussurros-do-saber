@@ -444,6 +444,8 @@ def install_features(public, admin):
     def lesson(ident):
         row=PremiumLesson.query.filter_by(id=ident,published=True).first_or_404()
         item=db.get_or_404(PremiumContent,row.content_id);resource=require_access(item);account=reader()
+        if request.method=='POST':
+            validate_csrf()
         if resource.resource_type=='course':
             from premium import subscription_for
             from premium_members import enrollment_for
@@ -454,7 +456,6 @@ def install_features(public, admin):
                 enrollment_for(account,item,resource,sub)
         progress=progress_for(account,item);feedback=None
         if request.method=='POST':
-            validate_csrf()
             if request.form.get('lesson_version')!=str(row.version) or request.form.get('progress_version')!=str(progress.version):abort(409)
             from premium_assessments import grade
             correct,total=grade(row.questions,request.form)

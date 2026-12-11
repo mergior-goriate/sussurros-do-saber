@@ -2,13 +2,16 @@
 from datetime import timedelta
 from functools import wraps
 from flask import abort, flash, redirect, render_template, request, session, url_for
+from sqlalchemy import and_, or_
+from sqlalchemy.orm import load_only
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 from admin import validate_csrf
 from extensions import limiter
 from models import db, utcnow
 from premium_models import (PremiumEnrollment, PremiumServiceRequest,
-    PremiumSubscription, PremiumContent, PremiumProgress, PremiumCertificate, PremiumEvent, PremiumRegistration, PremiumFile)
+    PremiumSubscription, PremiumContent, PremiumProgress, PremiumCertificate, PremiumEvent, PremiumRegistration, PremiumFile,
+    PremiumResource)
 from premium_access import can, required
 from premium_resources import detail, reader, visible_clause, parse_local
 from premium_settings import notify
@@ -31,9 +34,49 @@ def can_access(sub, item, resource, now=None, allow_grace=True):
     from premium import entitled
     if not item.published or resource.state != 'published': return False
     if item.open_access_required: return True
-    if not sub or resource.plan_ids and sub.plan_id not in resource.plan_ids: return False
-    if sub.plan.tier in {'pro','max'} and not resource.plan_ids: return False
-    return entitled(sub,now)
+    return entitled(sub, now) and plan_includes_resource(sub, resource.plan_ids)
+
+
+def plan_includes_resource(sub, plan_ids):
+    if plan_ids:
+        return sub.plan_id in plan_ids
+    return sub.plan.tier not in {'pro', 'max'}
+
+
+def enrollment_blocked(enrollment, now):
+    return bool(enrollment and (
+        enrollment.state == 'suspended' or (enrollment.deadline and enrollment.deadline <= now)
+    ))
+
+
+def member_courses(account, sub, now):
+    from premium import entitled
+    if not entitled(sub, now):
+        return []
+    # Only catalogue fields are needed. Join enrolments for this account alone.
+    rows = db.session.query(
+        PremiumContent.id, PremiumContent.title, PremiumContent.summary,
+        PremiumResource.plan_ids, PremiumEnrollment,
+    ).select_from(PremiumContent).outerjoin(
+        PremiumResource, PremiumResource.content_id == PremiumContent.id,
+    ).outerjoin(
+        PremiumEnrollment, and_(PremiumEnrollment.content_id == PremiumContent.id,
+                                PremiumEnrollment.owner_id == account.id),
+    ).filter(
+        PremiumContent.published.is_(True), PremiumContent.open_access_required.is_(False),
+        or_(and_(PremiumResource.resource_type == 'course', PremiumResource.state == 'published'),
+            and_(PremiumResource.content_id.is_(None), PremiumContent.kind == 'course')),
+    ).order_by(
+        PremiumEnrollment.enrolled_at.desc().nulls_last(),
+        PremiumContent.updated_at.desc(), PremiumContent.id.desc(),
+    ).yield_per(32)
+    courses = []
+    for course_id, title, summary, plan_ids, enrollment in rows:
+        if plan_includes_resource(sub, plan_ids) and not enrollment_blocked(enrollment, now):
+            courses.append(dict(id=course_id, title=title, summary=summary, enrolled=enrollment is not None))
+            if len(courses) == 6:
+                break
+    return courses
 
 
 def member_required(view):
@@ -137,7 +180,10 @@ def install_members(public, admin):
             return render_template('premium/member_unavailable.html'),403
         courses=PremiumContent.query.join(PremiumProgress,PremiumProgress.content_id==PremiumContent.id).filter(
             PremiumProgress.owner_id==account.id,PremiumContent.published.is_(True),visible_clause()).order_by(
-            PremiumProgress.updated_at.desc()).limit(6).all()
+            PremiumProgress.updated_at.desc()).options(load_only(
+                PremiumContent.id, PremiumContent.title, PremiumContent.kind,
+                PremiumContent.published, PremiumContent.open_access_required,
+            )).limit(6).all()
         certificates=PremiumCertificate.query.filter_by(owner_id=account.id).order_by(PremiumCertificate.issued_at.desc()).limit(6).all()
         requests=PremiumServiceRequest.query.filter_by(owner_id=account.id).order_by(PremiumServiceRequest.created_at.desc()).limit(6).all()
         payments=BillingOrder.query.filter_by(owner_id=account.id).order_by(BillingOrder.created_at.desc()).limit(5).all()
@@ -153,16 +199,19 @@ def install_members(public, admin):
                     PremiumContent.published.is_(True), visible_clause(), PremiumEvent.ends_at>now
                     ).order_by(PremiumEvent.starts_at).limit(8).all()
         available_materials = []
+        resumable = set()
         for item in courses:
-            if not can_access(sub, item, detail(item)):
+            if not can_access(sub, item, detail(item), now):
                 continue
             enrollment = db.session.get(PremiumEnrollment,(account.id,item.id))
-            if enrollment and (enrollment.state=='suspended' or (enrollment.deadline and enrollment.deadline<=now)):
+            if enrollment_blocked(enrollment, now):
                 continue
+            resumable.add(item.id)
             if db.session.query(PremiumFile.id).filter(PremiumFile.content_id==item.id,
                         PremiumFile.role.in_(['attachment','video'])).first():
                 available_materials.append(dict(id=item.id,title=item.title))
-        return render_template('premium/dashboard.html',subscription=historical,state=state,has_access=entitled(sub),
+        return render_template('premium/dashboard.html',subscription=historical,state=state,has_access=entitled(sub, now),
+            included_courses=member_courses(account, sub, now), resumable=resumable,
             courses=courses,progress=progress,events=events,available_materials=available_materials,
             certificates=certificates,service_requests=requests,payments=payments,agreement=agreement)
 

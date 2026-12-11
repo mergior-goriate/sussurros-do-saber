@@ -244,8 +244,11 @@ def history():
 @billing_bp.get('/pagamentos/<ident>')
 @reader_required
 def order_detail(ident):
+    from premium import entitled, subscription_for
     order=owned(ident)
-    return render_template('premium/payment.html',order=order,entries=BillingJournal.query.filter_by(order_id=order.id).all())
+    has_membership = order.live and order.state == 'paid' and entitled(subscription_for(researcher()))
+    return render_template('premium/payment.html',order=order,entries=BillingJournal.query.filter_by(order_id=order.id).all(),
+                           has_membership=has_membership)
 
 
 @billing_bp.get('/pagamentos/<ident>/comprovativo.pdf')

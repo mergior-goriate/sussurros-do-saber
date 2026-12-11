@@ -46,12 +46,12 @@ def require_access(item, *, allow_grace=True):
     if not item.published or resource.state != 'published': abort(404)
     if item.open_access_required: return resource
     sub = subscription_for(researcher())
-    from premium_members import can_access
+    from premium_members import can_access, enrollment_blocked
     if not can_access(sub,item,resource,allow_grace=allow_grace):
         abort(403, description='Este recurso exige uma subscrição válida de um dos planos autorizados.')
     from premium_models import PremiumEnrollment
     enrollment=db.session.get(PremiumEnrollment,(sub.owner_id,item.id))
-    if enrollment and (enrollment.state=='suspended' or enrollment.deadline and utcnow()>=enrollment.deadline):
+    if enrollment_blocked(enrollment, utcnow()):
         abort(403,description='O prazo deste curso terminou. Pode solicitar prorrogação ou reactivação na área de pedidos.')
     return resource
 

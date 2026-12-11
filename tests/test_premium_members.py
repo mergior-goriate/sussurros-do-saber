@@ -12,7 +12,7 @@ from premium_models import (PremiumPlan, PremiumSubscription, PremiumContent, Pr
     PremiumEnrollment, PremiumAccessHistory, PremiumServiceRequest, PremiumCertificate, PremiumLesson, PremiumProgress)
 from premium_commercial import annual_price
 from premium_members import in_grace, process_membership_notices
-from billing_models import BillingOrder, BillingJournal
+from billing_models import BillingAccount, BillingOrder, BillingJournal
 from billing_service import lock_account, post_receipt, post_refund
 from governance_models import StaffNotice
 
@@ -92,6 +92,53 @@ class MemberTests(unittest.TestCase):
         sub.ends_at=utcnow()-timedelta(days=2);sub.starts_at=utcnow()-timedelta(days=5);db.session.commit()
         self.assertEqual(self.client.get('/premium/painel').status_code,200)
         self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code,403)
+
+    def test_paid_member_can_start_only_courses_of_the_active_plan(self):
+        self.plan.tier = 'pro'
+        allowed = self.make_resource(kind='course', plan_ids=[self.plan.id])
+        another = PremiumPlan(name='Outro plano', interval='annual', price_minor=50000, currency='MZN', active=True)
+        restricted = PremiumContent(
+            title='Curso de outro plano', kind='course', summary='Descrição pública',
+            body='Matéria de outro plano', published=True,
+        )
+        lesson = PremiumLesson(content_id=self.item.id, title='Primeira aula', body='Material reservado', published=True)
+        db.session.add_all([another, restricted, lesson])
+        db.session.flush()
+        db.session.add(PremiumResource(
+            content_id=restricted.id, resource_type='course', state='published', plan_ids=[another.id],
+        ))
+        db.session.commit()
+        self.login()
+        self.csrf()
+        panel = '/premium/painel'
+        course_url = f'/premium/cursos/{allowed.content_id}/inscricao'
+        lesson_url = f'/premium/aulas/{lesson.id}'
+        self.assertEqual(self.client.get(panel).status_code, 403)
+        self.assertEqual(self.client.get(lesson_url).status_code, 403)
+
+        order = self.paid_order()
+        payment = self.client.get(f'/premium/pagamentos/{order.id}')
+        self.assertIn('Abrir o painel Premium', payment.text)
+        response = self.client.get(panel)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('private, no-store', response.headers['Cache-Control'])
+        self.assertIn('noindex', response.headers['X-Robots-Tag'])
+        self.assertIn(course_url, response.text)
+        self.assertNotIn(restricted.title, response.text)
+        self.assertNotIn('Material reservado', response.text)
+        self.assertIsNone(db.session.get(PremiumEnrollment, (self.account.id, self.item.id)))
+        self.assertEqual(self.client.get(lesson_url).status_code, 403)
+        self.assertEqual(self.client.post(course_url).status_code, 400)
+        denied = self.client.post(f'/premium/cursos/{restricted.id}/inscricao', data={'csrf_token': 'premium-csrf'})
+        self.assertEqual(denied.status_code, 403)
+        enrolled = self.client.post(course_url, data={'csrf_token': 'premium-csrf'})
+        self.assertEqual(enrolled.location, f'/premium/conteudos/{self.item.id}')
+        self.assertEqual(self.client.get(lesson_url).status_code, 200)
+
+        db.session.get(BillingAccount, (self.account.id, True)).risk_hold = True
+        db.session.commit()
+        self.assertNotIn('Cursos do seu plano', self.client.get(panel).text)
+        self.assertEqual(self.client.get(lesson_url).status_code, 403)
 
     def test_expiry_revokes_access_even_to_previous_resources(self):
         sub=self.grant(source='billing');self.login();self.csrf()
