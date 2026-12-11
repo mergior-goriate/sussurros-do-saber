@@ -4,6 +4,7 @@
 {% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/billing.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">{% endblock %}
 {% block content %}
 <div class="premium-shell">
+  {% block premium_navigation %}
   <nav class="premium-nav premium-public-workspace-nav" aria-label="Premium">
     <a class="premium-nav-brand" href="{{ url_for('premium.index') }}" {% if request.endpoint=='premium.index' %}aria-current="page"{% endif %}>Sussurros <span>Premium</span></a>
     <div class="premium-nav-links">
@@ -14,6 +15,7 @@
       {% if researcher %}<a href="{{ url_for('premium.member_dashboard') }}" {% if request.endpoint in ['premium.member_dashboard','premium.account_settings'] %}aria-current="page"{% endif %}>O meu Prémio</a><a href="{{ url_for('premium.learning') }}" {% if request.endpoint=='premium.learning' %}aria-current="page"{% endif %}>A minha aprendizagem</a><a href="{{ url_for('billing.history') }}" {% if request.endpoint in ['billing.history','billing.order_detail','billing.checkout'] %}aria-current="page"{% endif %}>A minha assinatura</a>{% endif %}
     </div>
   </nav>
+  {% endblock %}
   {% block premium_content %}{% endblock %}
 </div>
 {% endblock %}

@@ -68,7 +68,15 @@ class SubscriptionJourneyTests(unittest.TestCase):
         self.assertEqual(self.client.post(login_path, data=fields).status_code, 400)
         fields['csrf_token'] = BeautifulSoup(login.data, 'html.parser').select_one('[name=csrf_token]')['value']
         self.assertEqual(self.client.post(login_path, data=fields).location, panel_path)
-        self.assertEqual(self.client.get(panel_path).status_code, 403)
+        panel = self.client.get(panel_path)
+        self.assertEqual(panel.status_code, 200)
+        self.assertIn('Painel Premium', panel.text)
+        self.assertIn('Ver planos Premium', panel.text)
+        self.assertEqual(self.client.get('/premium/sair').status_code, 405)
+        self.assertEqual(self.client.post('/premium/sair').status_code, 400)
+        csrf = BeautifulSoup(panel.data, 'html.parser').select_one('form[action="/premium/sair"] [name=csrf_token]')['value']
+        self.assertIn(self.client.post('/premium/sair', data={'csrf_token': csrf}).location, ('/premium', '/premium/'))
+        self.assertEqual(self.client.get(panel_path).location, login_path)
 
     def test_invalid_intent_cannot_redirect_to_external_url(self):
         with self.client.session_transaction() as session:

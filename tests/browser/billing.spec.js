@@ -46,3 +46,27 @@ test('monthly and annual plan survive authentication in the Premium account form
   await expect(page.getByRole('heading',{name:'Confirmar subscrição',exact:true})).toBeVisible();
  }
 });
+
+test('Premium sign-in opens the dashboard before a subscription is purchased', async ({ page, context }) => {
+ await context.clearCookies();
+ await page.goto('/premium/entrar');
+ const reject = page.getByRole('button', { name: 'Recusar não essenciais', exact: true });
+ if (await reject.isVisible()) await reject.click();
+ const form = page.locator('form.premium-member-form');
+ await form.locator('input[name="email"]').fill(fixture.email);
+ await form.locator('input[name="password"]').fill(fixture.password);
+ await form.getByRole('button', { name: 'Entrar', exact: true }).click();
+ await expect(page).toHaveURL(/\/premium\/painel$/);
+ await expect(page.getByRole('heading', { name: 'Painel Premium', exact: true })).toBeVisible();
+ await expect(page.getByRole('link', { name: 'Ver planos Premium' })).toBeVisible();
+ await expect(page.getByRole('button', { name: 'Inscrever-me neste curso' })).toHaveCount(0);
+
+ for (const width of [320, 768, 1440]) {
+  await page.setViewportSize({ width, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+ }
+ const menu = page.getByRole('navigation', { name: 'Navegação Premium' });
+ await menu.getByRole('link', { name: 'Subscrição e pagamentos' }).click();
+ await expect(page).toHaveURL(/\/premium\/pagamentos$/);
+ await expect(menu.getByRole('link', { name: 'Subscrição e pagamentos' })).toHaveAttribute('aria-current', 'page');
+});
