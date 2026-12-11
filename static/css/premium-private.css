@@ -1,0 +1,107 @@
+.premium-private-site {
+  --private-ink: #152b45;
+  --private-bg: #f4f7fb;
+  --private-bar: #fff;
+  --private-border: #dce3ec;
+  --private-accent: #1c5189;
+  --public-ui-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  background: var(--private-bg);
+  color: var(--private-ink);
+  font: 16px/1.5 var(--public-ui-font);
+  color-scheme: light;
+}
+
+.dark .premium-private-site {
+  --private-ink: #edf3fa;
+  --private-bg: #0b1522;
+  --private-bar: #101c2a;
+  --private-border: #35475d;
+  --private-accent: #add3ff;
+  color-scheme: dark;
+}
+
+.premium-private-site a { color: var(--private-accent); }
+.premium-private-site :is(button, input, select, textarea) { font: inherit; }
+.premium-private-site :focus-visible {
+  outline: 3px solid var(--private-accent);
+  outline-offset: 3px;
+}
+
+.premium-private-skip {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  left: 8px;
+  padding: 10px 14px;
+  background: var(--private-bar);
+  transform: translateY(-160%);
+}
+.premium-private-skip:focus { transform: translateY(0); }
+
+.premium-private-header {
+  background: var(--private-bar);
+  border-bottom: 1px solid var(--private-border);
+}
+.premium-private-header-inner {
+  box-sizing: border-box;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding: 12px clamp(18px, 4vw, 48px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+}
+.premium-private-header a { text-decoration: none; }
+.premium-private-header a:hover { text-decoration: underline; }
+.premium-private-header .premium-private-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--private-ink);
+  font-size: 19px;
+  font-weight: 750;
+}
+.premium-private-brand span {
+  border-radius: 6px;
+  padding: 4px 7px;
+  background: #f2dfb8;
+  color: #38270c;
+  font-size: 11px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.premium-private-controls, .premium-private-controls nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.premium-private-controls nav { gap: 4px; }
+.premium-private-controls a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.premium-private-controls nav a {
+  min-width: 44px;
+  justify-content: center;
+  border-radius: 8px;
+}
+.premium-private-controls [aria-current="true"] { font-weight: 750; }
+.premium-private-theme {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--private-border);
+  border-radius: 50%;
+  background: var(--private-bar);
+  color: var(--private-ink);
+  cursor: pointer;
+}

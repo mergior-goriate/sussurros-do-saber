@@ -58,6 +58,8 @@ test('Premium sign-in opens the dashboard before a subscription is purchased', a
  await form.getByRole('button', { name: 'Entrar', exact: true }).click();
  await expect(page).toHaveURL(/\/premium\/painel$/);
  await expect(page.getByRole('heading', { name: 'Painel Premium', exact: true })).toBeVisible();
+ await expect(page.locator('.site-header, #cookieConsent, #reader-dialog')).toHaveCount(0);
+ await expect(page.getByRole('link', { name: 'Voltar ao portal' })).toBeVisible();
  await expect(page.getByRole('link', { name: 'Ver planos Premium' })).toBeVisible();
  await expect(page.getByRole('button', { name: 'Inscrever-me neste curso' })).toHaveCount(0);
 
@@ -66,7 +68,15 @@ test('Premium sign-in opens the dashboard before a subscription is purchased', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
  }
  const menu = page.getByRole('navigation', { name: 'Navegação Premium' });
+ const theme = page.getByRole('button', { name: 'Alternar tema' });
+ const initialTheme = await theme.getAttribute('aria-pressed');
+ await theme.click();
+ const updatedTheme = initialTheme === 'true' ? 'false' : 'true';
+ await expect(theme).toHaveAttribute('aria-pressed', updatedTheme);
  await menu.getByRole('link', { name: 'Subscrição e pagamentos' }).click();
  await expect(page).toHaveURL(/\/premium\/pagamentos$/);
  await expect(menu.getByRole('link', { name: 'Subscrição e pagamentos' })).toHaveAttribute('aria-current', 'page');
+ await expect(theme).toHaveAttribute('aria-pressed', updatedTheme);
+ await page.goto('/premium/');
+ await expect(page.locator('.site-header')).toBeVisible();
 });

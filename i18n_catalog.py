@@ -69,6 +69,7 @@ EN = {
  'Confirme o seu e-mail para continuar. Se necessário, solicite uma nova ligação.':'Verify your email to continue. Request a new link if needed.',
  'Conta confirmada.':'Account verified.',
  'Painel Premium':'Premium dashboard','Navegação Premium':'Premium navigation','Visão geral':'Overview',
+ 'Voltar ao portal':'Back to the main site',
  'Subscrição e pagamentos':'Subscription and payments','Ver planos Premium':'View Premium plans',
  'Acompanhe os seus cursos e a sua subscrição.':'Manage your courses and subscription.',
  'Escolha um plano para ter acesso aos cursos exclusivos do Premium.':'Choose a plan to access exclusive Premium courses.',
