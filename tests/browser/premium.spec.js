@@ -156,10 +156,8 @@ test('a single configured plan stays readable on desktop',async({page})=>{
  await expect(card).toHaveCount(1);
  const box=await card.boundingBox();
  expect(box.width).toBeLessThanOrEqual(541);
- await card.getByText('Renovação e cancelamento',{exact:true}).focus();
- await page.keyboard.press('Enter');
- await expect(card.locator('.premium-plan-terms')).toBeVisible();
- await page.keyboard.press('Enter');
+ await expect(card.getByText('Renovação e cancelamento',{exact:true})).toHaveCount(0);
+ await expect(card.getByRole('link',{name:'Consultar condições'})).toHaveAttribute('href', /\/premium\/planos\/\d+\/condicoes$/);
  await card.screenshot({path:'test-results/premium-single-plan.png'});
  for(const dark of [false,true]){
   await page.evaluate(dark=>document.documentElement.classList.toggle('dark',dark),dark);

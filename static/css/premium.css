@@ -78,7 +78,6 @@
 .premium-shell .premium-empty{grid-column:1/-1;padding:32px}
 .premium-shell .premium-benefits{padding-left:24px;list-style:disc;margin:20px 0}
 .premium-shell .premium-benefits li{padding:4px 0}
-.premium-shell .premium-plan-terms{font-size:14px;line-height:1.6}
 .premium-shell .premium-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:24px 0}
 .premium-shell .premium-facts dt{font-size:14px;opacity:.8}
 .premium-shell .premium-facts dd{margin:4px 0 0;font-weight:600}
@@ -131,7 +130,6 @@
 .public-site .premium-shell .premium-plan-card h3 {margin:18px 0 0;font-size:23px}
 .premium-shell .premium-plan-card .premium-price {margin:16px 0;font-size:38px;line-height:1.2;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px}
 .premium-shell .premium-plan-card>p:not(.premium-price) {font-size:14px;line-height:1.65;margin:8px 0}
-.premium-shell .premium-plan-card>.premium-plan-terms {font-size:12px;line-height:1.7;color:var(--pm-muted)}
 .premium-shell .premium-plan-inclusion {padding-top:14px}
 .premium-shell .premium-plan-status {margin-top:16px;padding:12px;font-size:13px}
 .premium-shell .premium-plan-card>.premium-button {margin-top:16px}
@@ -196,9 +194,6 @@
 .premium-plan-benefits {padding:16px 0;border-top:1px solid var(--pm-line)}
 .premium-shell .premium-plan-benefits .premium-plan-inclusion {border:0;padding:0;margin:0;font-size:14px;line-height:1.7}
 .premium-shell .premium-plan-benefits .premium-benefits {margin:10px 0 0;font-size:14px}
-.premium-plan-conditions {border-top:1px solid var(--pm-line);border-bottom:1px solid var(--pm-line);padding:4px 0;margin-bottom:18px}
-.premium-shell .premium-plan-conditions summary {font-size:13px;min-height:44px;font-weight:600;padding:10px 0}
-.premium-shell .premium-plan-conditions .premium-plan-terms {font-size:13px;line-height:1.7;margin:6px 0 12px}
 .premium-shell .premium-plans-redesign .premium-plan-status {display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;margin-top:auto;min-height:48px;border-radius:9px;padding:12px}
 .premium-plan-status>svg {width:18px;height:18px;flex-shrink:0}
 .premium-shell .premium-plans-redesign .premium-plan-card>.premium-button {margin-top:auto;min-height:48px;display:flex;justify-content:space-between}
