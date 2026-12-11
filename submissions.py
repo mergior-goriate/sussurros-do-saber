@@ -166,6 +166,8 @@ def login():
             session.permanent = True
             session['researcher_id'] = account.id
             session['researcher_nonce'] = account.token_nonce
+            if account.verified and request.args.get('painel_premium') == '1':
+                return redirect(url_for('premium.member_dashboard'))
             return redirect(resume_url(account,premium_token) or url_for('submissions.mine' if account.verified else 'submissions.verify_notice'))
         flash('E-mail ou palavra-passe incorretos.', 'error')
     return render_template('submissions/auth.html', mode='login')

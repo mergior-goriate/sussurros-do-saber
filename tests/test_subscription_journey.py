@@ -21,6 +21,28 @@ class SubscriptionJourneyTests(unittest.TestCase):
     purchase_form=fixtures.BillingTests.purchase_form
     admin=fixtures.BillingTests.admin
 
+    def test_premium_dashboard_sign_in_requires_an_active_membership(self):
+        password = 'Synthetic-password-123!'
+        self.owner.password_hash = generate_password_hash(password)
+        db.session.commit()
+        panel = '/premium/painel'
+        with self.client.session_transaction() as session:
+            session.clear()
+        response = self.client.get(panel)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.location, '/submissoes/entrar?painel_premium=1')
+        login_url = response.location
+        login = self.client.get(login_url)
+        csrf = BeautifulSoup(login.data, 'html.parser').select_one('[name=csrf_token]')['value']
+        form = {'email': self.owner.email, 'password': password, 'csrf_token': csrf}
+        self.assertEqual(self.client.post(login_url, data=form).location, panel)
+        self.assertEqual(self.client.get(panel).status_code, 403)
+
+        order = self.order()
+        post_receipt(order, lock_account(self.owner.id))
+        db.session.commit()
+        self.assertEqual(self.client.get(panel).status_code, 200)
+
     def test_monthly_and_annual_selection_survive_existing_login(self):
         self.owner.password_hash=generate_password_hash('Synthetic-password-123!')
         annual=PremiumPlan(name='Synthetic annual',interval='annual',price_minor=123456,currency='MZN',active=True)
