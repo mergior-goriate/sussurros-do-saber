@@ -195,3 +195,20 @@ test('resource editor adapts event fields and stays within the screen',async({pa
   await page.screenshot({path:'test-results/premium-resource-editor-'+width+'.png',fullPage:true});
  }
 });
+
+test('plan terms show the price and available action on desktop and mobile', async ({ page }) => {
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/premium/planos/${fixture.plan_id}/condicoes`);
+    const reject = page.getByRole('button', { name: 'Recusar não essenciais', exact: true });
+    if (await reject.isVisible()) await reject.click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(fixture.plan_name);
+    await expect(page.getByRole('heading', { name: 'Pagamento e validade' })).toBeVisible();
+    const summary = page.locator('.premium-contract-summary');
+    await expect(summary).toContainText('150.00 MZN');
+    await expect(summary.getByRole('link', { name: 'Conhecer a biblioteca' })).toBeVisible();
+    await expect(summary.getByRole('link', { name: 'Subscrever agora' })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+    await page.screenshot({ path: `test-results/premium-conditions-${width}.png`, fullPage: true });
+  }
+});

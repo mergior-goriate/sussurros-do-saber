@@ -2,16 +2,14 @@
 {% block premium_content %}
 <section class="premium-hero" aria-labelledby="premium-title">
   <div class="premium-hero-copy">
-    <p class="premium-eyebrow"><span class="premium-dot" aria-hidden="true"></span> Uma nova forma de explorar a ciência</p>
     <h1 id="premium-title">Mais espaço para <em>aprender.</em></h1>
     <p class="premium-hero-lead">Cursos especializados, séries educativas, eventos e entrevistas para aprofundar os seus interesses científicos.</p>
     <div class="premium-actions"><a class="premium-button" href="{{ url_for('premium.library') }}">Explorar a biblioteca <span aria-hidden="true">↗</span></a><a class="premium-secondary" href="#planos">Conhecer os planos <span aria-hidden="true">↓</span></a></div>
-    <p class="premium-hero-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> Conteúdos adicionais. Ciência sempre aberta.</p>
   </div>
   <div class="premium-hero-visual" aria-hidden="true">
     <div class="premium-orbit"></div>
-    <div class="premium-feature-note"><span class="premium-note-mark">S<span>+</span></span><span>Curiosidade que<br>vai mais longe.</span></div>
-    <div class="premium-editorial-card"><div class="premium-editorial-top"><span>Aprendizagem</span><span>01 / 04</span></div><svg class="premium-book-symbol" viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M50 18C36 9 20 9 7 14v51c14-5 29-4 43 5 14-9 29-10 43-5V14c-13-5-29-5-43 4Zm0 0v52M18 25c7-2 15-1 22 2M18 35c7-2 15-1 22 2M18 45c7-2 15-1 22 2M60 27c7-3 15-4 22-2M60 37c7-3 15-4 22-2M60 47c7-3 15-4 22-2"/></svg><p>Percursos para<br><em>aprofundar.</em></p><div class="premium-editorial-bottom"><span>Cursos e séries educativas</span><span>↗</span></div></div>
+    <span class="premium-note-mark">S<span>+</span></span>
+    <div class="premium-editorial-card"><div class="premium-editorial-top"><span>Aprendizagem</span></div><svg class="premium-book-symbol" viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M50 18C36 9 20 9 7 14v51c14-5 29-4 43 5 14-9 29-10 43-5V14c-13-5-29-5-43 4Zm0 0v52M18 25c7-2 15-1 22 2M18 35c7-2 15-1 22 2M18 45c7-2 15-1 22 2M60 27c7-3 15-4 22-2M60 37c7-3 15-4 22-2M60 47c7-3 15-4 22-2"/></svg><p>Percursos para<br><em>aprofundar.</em></p><div class="premium-editorial-bottom"><span>Cursos e séries educativas</span></div></div>
     <div class="premium-conversation-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16v12H9l-5 4V4Z M8 8h8 M8 12h5"/></svg><div>Ciência em conversa<small>Eventos e entrevistas</small></div></div>
   </div>
 </section>
@@ -21,37 +19,42 @@
   <a href="/artigos">Ler artigos <span aria-hidden="true">↗</span></a>
 </aside>
 <section class="premium-formats" aria-labelledby="formats-title">
-  <header class="premium-section-heading premium-formats-heading"><div><p class="premium-eyebrow">O que pode explorar</p><h2 id="formats-title">Aprender com tempo e profundidade</h2></div><p>Escolha como quer aproximar-se da ciência.</p></header>
+  <header class="premium-section-heading premium-formats-heading"><div><h2 id="formats-title">Aprender com tempo e profundidade</h2></div></header>
   <div class="premium-formats-grid">
-    {% for kind, number, title, text, path in [
-      ('course','01','Cursos especializados','Percursos de aprendizagem organizados por temas.','M4 5h7v15H4z M11 8h9v12h-9 M7 9v6 M15 12h2 M15 16h2'),
-      ('series','02','Séries educativas','Sequências de conteúdos para explorar uma área.','M4 4h13v13H4z M8 20h12V8 M8 8h5 M8 12h5'),
-      ('event','03','Eventos','Encontros e sessões de formação.','M4 5h16v16H4z M8 2v6 M16 2v6 M4 11h16 M8 15h2 M14 15h2'),
-      ('interview','04','Entrevistas','Conversas aprofundadas sobre ciência e investigação.','M4 4h16v12H9l-5 4V4z M8 8h8 M8 12h5')
+    {% for kind, title, text, path in [
+      ('course','Cursos especializados','Percursos de aprendizagem organizados por temas.','M4 5h7v15H4z M11 8h9v12h-9 M7 9v6 M15 12h2 M15 16h2'),
+      ('series','Séries educativas','Sequências de conteúdos para explorar uma área.','M4 4h13v13H4z M8 20h12V8 M8 8h5 M8 12h5'),
+      ('event','Eventos','Encontros e sessões de formação.','M4 5h16v16H4z M8 2v6 M16 2v6 M4 11h16 M8 15h2 M14 15h2'),
+      ('interview','Entrevistas','Conversas aprofundadas sobre ciência e investigação.','M4 4h16v12H9l-5 4V4z M8 8h8 M8 12h5')
     ] %}
-    <article class="premium-format-card"><div class="premium-format-top"><span class="premium-format-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg></span><span class="premium-format-number">{{ number }}</span></div><h3><a href="{{ url_for('premium.library', tipo=kind) }}">{{ ui(title) }}<span aria-hidden="true">↗</span></a></h3><p>{{ ui(text) }}</p></article>
+    <article class="premium-format-card"><div class="premium-format-top"><span class="premium-format-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg></span></div><h3><a href="{{ url_for('premium.library', tipo=kind) }}">{{ ui(title) }}<span aria-hidden="true">↗</span></a></h3><p>{{ ui(text) }}</p></article>
     {% endfor %}
   </div>
 </section>
 <section id="planos" class="premium-plans-section premium-plans-redesign{% if plans|length==1 %} premium-plans-single{% endif %}" aria-labelledby="plans-title">
   <div class="premium-plans-overview">
-    <header><p class="premium-eyebrow">O seu próximo passo</p><h2 id="plans-title">Planos Premium</h2><p class="premium-plans-lead">Escolha como quer continuar a aprender.</p></header>
+    <header><h2 id="plans-title">Planos Premium</h2></header>
     <span class="premium-badge premium-availability"><span class="premium-dot" aria-hidden="true"></span> {{ ('Pagamentos disponíveis' if billing_live else 'Ambiente de testes') if billing_available else 'Em preparação' }}</span>
     <div class="premium-plans-notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10v7 M12 6v1"/></svg><p class="premium-plans-intro">{% if billing_available %}Escolha um plano e consulte os meios de pagamento disponíveis. Nas carteiras móveis a renovação é manual; no cartão Stripe exige autorização para renovação automática.{% else %}Estamos a preparar o Premium. A contratação e os pagamentos ainda não estão disponíveis. Os preços apresentados são informativos; não é efectuada qualquer cobrança.{% endif %}</p></div>
     <a class="premium-plans-library" href="{{ url_for('premium.library') }}">Conhecer a biblioteca <span aria-hidden="true">↗</span></a>
   </div>
   <div class="premium-grid premium-plans-grid">
     {% for plan in plans %}
+    {% set can_checkout = billing_plan_methods(plan) %}
     <article class="premium-card premium-plan-card {% if plan.interval=='annual' %}premium-plan-annual{% endif %}" aria-labelledby="premium-plan-{{ plan.id }}">
       <div class="premium-plan-top"><p class="premium-eyebrow">{{ intervals[plan.interval] }}</p><span class="premium-period-chip">{{ '12 meses' if plan.interval=='annual' else '1 mês' }}</span></div>
       <h3 id="premium-plan-{{ plan.id }}">{{ plan.name }}</h3>
       <p class="premium-price">{{ '%.2f'|format(plan.price_minor / 100) }} <span>{{ plan.currency }}</span><small> / {{ 'mês' if plan.interval == 'monthly' else 'ano' }}</small></p>
       {% set saving=premium_annual_saving(plan) %}{% if saving is not none %}<p class="premium-badge">Poupe 20%: {{ '%.2f'|format(saving/100) }} {{ plan.currency }} por ano</p>{% endif %}
       {% if plan.description %}<p class="premium-plan-description">{{ plan.description }}</p>{% endif %}
-      <div class="premium-plan-benefits"><p class="premium-plan-inclusion"><span aria-hidden="true">✓</span> Acesso aos recursos autorizados para este plano na Biblioteca Exclusiva.</p>{% if plan.benefits %}<ul class="premium-benefits">{% for benefit in plan.benefits %}<li>{{ benefit }}</li>{% endfor %}</ul>{% endif %}</div>
+      <div class="premium-plan-benefits"><p class="premium-plan-inclusion"><span aria-hidden="true">✓</span> Acesso aos recursos autorizados para este plano na Biblioteca Exclusiva.</p>{% if plan.benefits %}
+        <details class="premium-plan-included"><summary>{{ ui('Benefícios incluídos') }}</summary>
+          <ul class="premium-benefits premium-check-list">{% for benefit in plan.benefits %}<li>{{ benefit }}</li>{% endfor %}</ul>
+        </details>
+      {% endif %}</div>
       {% if plan.trial_days and trial_available %}<div class="premium-plan-benefits"><p>Período experimental gratuito: {{ plan.trial_days }} {{ 'dia' if plan.trial_days==1 else 'dias' }}.</p><p>Sem cobrança nem renovação automática.</p>{% if researcher %}<form method="post" action="{{ url_for('premium.claim_trial',ident=plan.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="premium-secondary">Iniciar período experimental</button></form>{% else %}<a class="premium-secondary" href="{{ url_for('submissions.login') }}">Entrar para experimentar</a>{% endif %}</div>{% endif %}
       <details class="premium-plan-conditions"><summary>Renovação e cancelamento</summary><p class="premium-plan-terms">{{ '12 meses por período' if plan.interval == 'annual' else '1 mês por período' }}. Renovação automática apenas com autorização e confirmação do fornecedor; pode cancelá-la na sua conta, mantendo o período já pago.</p></details>
-      <a class="premium-button" href="{{ url_for('billing.checkout', ident=plan.id) if billing_plan_methods(plan) else url_for('premium.conditions', ident=plan.id) }}">{{ ('Subscrever agora' if billing_live else 'Testar subscrição') if billing_plan_methods(plan) else 'Consultar condições' }} <span aria-hidden="true">↗</span></a><a class="premium-secondary" href="{{ url_for('premium.conditions',ident=plan.id) }}">Condições do plano</a>
+      <a class="premium-button" href="{{ url_for('billing.checkout', ident=plan.id) if can_checkout else url_for('premium.conditions', ident=plan.id) }}">{{ ('Subscrever agora' if billing_live else 'Testar subscrição') if can_checkout else 'Consultar condições' }} <span aria-hidden="true">↗</span></a>{% if can_checkout %}<a class="premium-secondary" href="{{ url_for('premium.conditions',ident=plan.id) }}">Condições do plano</a>{% endif %}
     </article>
     {% else %}
     <div class="premium-plans-empty"><div class="premium-plans-empty-mark" aria-hidden="true">S<span>+</span></div><div><h3>Mensal ou anual. Ao seu ritmo.</h3><p>Os planos mensal e anual serão apresentados depois de definidos os preços e as condições de acesso.</p></div></div>

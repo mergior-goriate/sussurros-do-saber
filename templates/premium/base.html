@@ -7,7 +7,8 @@
   <nav class="premium-nav premium-public-workspace-nav" aria-label="Premium">
     <a class="premium-nav-brand" href="{{ url_for('premium.index') }}" {% if request.endpoint=='premium.index' %}aria-current="page"{% endif %}>Sussurros <span>Premium</span></a>
     <div class="premium-nav-links">
-      <a href="{{ url_for('premium.library') }}" {% if request.endpoint=='premium.library' %}aria-current="page"{% endif %}>Biblioteca exclusiva</a>
+      <a href="{{ url_for('premium.library') }}" {% if request.endpoint in ['premium.library','premium.catalogue_detail','premium.content','premium.lesson','premium.catalogue_demo','premium.reader'] %}aria-current="page"{% endif %}>Biblioteca exclusiva</a>
+      <a href="{{ url_for('premium.index') }}#planos" {% if request.endpoint=='premium.conditions' %}aria-current="true"{% endif %}>{{ ui('Planos Premium') }}</a>
       <a href="/artigos">Artigos gratuitos</a>
       <a href="/revistas">Revista científica</a>
       {% if researcher %}<a href="{{ url_for('premium.member_dashboard') }}" {% if request.endpoint in ['premium.member_dashboard','premium.account_settings'] %}aria-current="page"{% endif %}>O meu Prémio</a><a href="{{ url_for('premium.learning') }}" {% if request.endpoint=='premium.learning' %}aria-current="page"{% endif %}>A minha aprendizagem</a><a href="{{ url_for('billing.history') }}" {% if request.endpoint in ['billing.history','billing.order_detail','billing.checkout'] %}aria-current="page"{% endif %}>A minha assinatura</a>{% endif %}
