@@ -12,7 +12,7 @@
       <a href="{{ url_for('premium.index') }}#planos" {% if request.endpoint=='premium.conditions' %}aria-current="true"{% endif %}>{{ ui('Planos Premium') }}</a>
       <a href="/artigos">Artigos gratuitos</a>
       <a href="/revistas">Revista científica</a>
-      {% if researcher %}<a href="{{ url_for('premium.member_dashboard') }}" {% if request.endpoint in ['premium.member_dashboard','premium.account_settings'] %}aria-current="page"{% endif %}>O meu Prémio</a><a href="{{ url_for('premium.learning') }}" {% if request.endpoint=='premium.learning' %}aria-current="page"{% endif %}>A minha aprendizagem</a><a href="{{ url_for('billing.history') }}" {% if request.endpoint in ['billing.history','billing.order_detail','billing.checkout'] %}aria-current="page"{% endif %}>A minha assinatura</a>{% endif %}
+      {% if researcher %}<a href="{{ url_for('premium.member_dashboard') }}" {% if request.endpoint in ['premium.member_dashboard','premium.account_settings'] %}aria-current="page"{% endif %}>O meu Prémio</a><a href="{{ url_for('premium.learning') }}" {% if request.endpoint=='premium.learning' %}aria-current="page"{% endif %}>A minha aprendizagem</a><a href="{{ url_for('billing.history') }}" {% if request.endpoint in ['billing.history','billing.order_detail','billing.checkout'] %}aria-current="page"{% endif %}>A minha assinatura</a>{% else %}<a href="{{ url_for('premium.login') }}">{{ ui('Entrar no Premium') }}</a>{% endif %}
     </div>
   </nav>
   {% endblock %}
