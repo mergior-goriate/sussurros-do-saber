@@ -164,7 +164,11 @@ test('a single configured plan stays readable on desktop',async({page})=>{
   await page.locator('#planos').screenshot({path:`test-results/premium-plan-section-${dark?'dark':'light'}.png`});
  }
  await page.locator('.premium-formats').screenshot({path:'test-results/premium-formats-redesign.png'});
- await page.locator('.premium-login').screenshot({path:'test-results/premium-login-redesign.png'});
+ await expect(page.getByRole('heading',{name:'Já recebeu um acesso?',exact:true})).toHaveCount(0);
+ const premiumNav=page.getByRole('navigation',{name:'Premium',exact:true});
+ const login=premiumNav.getByRole('link',{name:'Entrar no Premium',exact:true});
+ await expect(login).toBeVisible();
+ await expect(login).toHaveAttribute('href',/\/premium\/entrar$/);
 });
 
 test('private PDF and integrated reader require a valid member',async({page,context})=>{
