@@ -287,10 +287,16 @@ class PlatformTests(unittest.TestCase):
             self.assertEqual(nav['aria-label'], label)
             self.assertEqual([a['href'] for a in nav.select('a')], expected)
             self.assertEqual(len(nav.select('img[alt]')), 3)
-            for img in nav.select('img'):
+            portal_logo = nav.select_one('.footer-edition-portal img')
+            footer_logo = doc.select_one('.site-footer .footer-brand img')
+            self.assertTrue(portal_logo['src'].split('?', 1)[0].endswith('/logo-sussurros-header-white.png'))
+            self.assertEqual(footer_logo['src'], portal_logo['src'])
+            for img, mimetype in zip(
+                nav.select('img'), ('image/png', 'image/webp', 'image/webp'), strict=True
+            ):
                 with self.client.get(img['src']) as asset:
                     self.assertEqual(asset.status_code, 200)
-                    self.assertEqual(asset.mimetype, 'image/webp')
+                    self.assertEqual(asset.mimetype, mimetype)
             self.assertIsNotNone(doc.select_one('.site-footer .footer-layout'))
             self.assertIsNotNone(doc.select_one('.site-footer .footer-bottom'))
             self.assertIsNotNone(doc.select_one('.site-footer-adjacent'))
