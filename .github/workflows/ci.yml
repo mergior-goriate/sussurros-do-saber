@@ -30,12 +30,15 @@ jobs:
         env:
           POSTGRES_PASSWORD: fixture-only-password
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U postgres -d postgres"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
       PYTHONFAULTHANDLER: '1'
+      # Use the container's libpq through Psycopg's Python implementation.
+      # This isolates the drill from native-extension crashes during shutdown.
+      PSYCOPG_IMPL: python
       PGHOST: postgres
       PGUSER: postgres
       PGPASSWORD: fixture-only-password
@@ -51,7 +54,7 @@ jobs:
         run: |
           python3 -m venv /tmp/drill
           /tmp/drill/bin/pip install --no-binary SQLAlchemy -r requirements.txt
-          /tmp/drill/bin/python -c 'from sqlalchemy.util import has_compiled_ext; assert not has_compiled_ext()'
+          /tmp/drill/bin/python -c 'import psycopg; from sqlalchemy.util import has_compiled_ext; assert psycopg.pq.__impl__ == "python" and not has_compiled_ext()'
       - name: Validate versioned schema on PostgreSQL 18
         env:
           DATABASE_URL: postgresql://postgres:fixture-only-password@postgres/migrations_fixture

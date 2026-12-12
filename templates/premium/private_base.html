@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="{{ 'en' if language == 'en' else 'pt-MZ' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>{% block title %}Sussurros Premium{% endblock %}</title>
+{% include 'partials/site_icons.html' %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/billing.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/premium-private.css') }}">
+<script nonce="{{ csp_nonce }}">
+(() => {
+  const root = document.documentElement;
+  let savedTheme;
+  try { savedTheme = sessionStorage.getItem('theme'); } catch {}
+  const dark = savedTheme ? savedTheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  root.classList.toggle('dark', dark);
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggle = document.getElementById('premium-theme-toggle');
+    toggle.setAttribute('aria-pressed', String(dark));
+    toggle.addEventListener('click', () => {
+      const enabled = root.classList.toggle('dark');
+      toggle.setAttribute('aria-pressed', String(enabled));
+      try { sessionStorage.setItem('theme', enabled ? 'dark' : 'light'); } catch {}
+    });
+  });
+})();
+</script>
+</head>
+<body class="public-site premium-private-site">
+<a class="premium-private-skip" href="#conteudo">Ir para o conteúdo</a>
+<header class="premium-private-header">
+  <div class="premium-private-header-inner">
+    <a class="premium-private-brand" href="{{ url_for('premium.member_dashboard' if researcher and researcher.verified else 'premium.index') }}">Sussurros <span>Premium</span></a>
+    <div class="premium-private-controls">
+      <a href="{{ url_for('home') }}">Voltar ao portal</a>
+      {% if i18n_enabled %}
+        <nav aria-label="{{ 'Language' if language == 'en' else 'Idioma' }}">
+          <a href="{{ url_for('language.choose', locale='pt', next=request.full_path.rstrip('?')) }}" lang="pt-MZ" {% if language != 'en' %}aria-current="true"{% endif %}>PT</a>
+          <a href="{{ url_for('language.choose', locale='en', next=request.full_path.rstrip('?')) }}" lang="en" {% if language == 'en' %}aria-current="true"{% endif %}>EN</a>
+        </nav>
+      {% endif %}
+      <button class="premium-private-theme" id="premium-theme-toggle" type="button" aria-label="{{ ui('Alternar tema') }}" aria-pressed="false">◐</button>
+    </div>
+  </div>
+</header>
+<main class="premium-shell" id="conteudo" tabindex="-1">
+  {% block premium_content %}{% endblock %}
+</main>
+</body>
+</html>

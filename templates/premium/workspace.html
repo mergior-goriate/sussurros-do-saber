@@ -1,5 +1,4 @@
-{% extends 'premium/base.html' %}
-{% block premium_navigation %}{% endblock %}
+{% extends 'premium/private_base.html' %}
 {% block premium_content %}
 <div class="premium-workspace">
   <aside class="premium-workspace-sidebar">
@@ -13,7 +12,8 @@
       <a href="{{ url_for('premium.member_dashboard', _anchor='member-courses') }}">Cursos</a>
       <a href="{{ url_for('premium.learning') }}" {% if request.endpoint == 'premium.learning' %}aria-current="page"{% endif %}>A minha aprendizagem</a>
       <a href="{{ url_for('premium.library') }}">Biblioteca exclusiva</a>
-      <a href="{{ url_for('billing.history') }}" {% if request.endpoint == 'billing.history' %}aria-current="page"{% endif %}>Subscrição e pagamentos</a>
+      <a href="{{ url_for('premium.member_plans') }}" {% if request.endpoint == 'premium.member_plans' %}aria-current="page"{% endif %}>Planos e subscrição</a>
+      <a href="{{ url_for('billing.history') }}" {% if request.endpoint == 'billing.history' %}aria-current="page"{% endif %}>Pagamentos</a>
       <a href="{{ url_for('premium.service_requests') }}" {% if request.endpoint == 'premium.service_requests' %}aria-current="page"{% endif %}>Pedidos e assistência</a>
     </nav>
     <form method="post" action="{{ url_for('premium.logout') }}">

@@ -11,7 +11,7 @@ from extensions import limiter
 from models import db, utcnow
 from premium_models import (PremiumEnrollment, PremiumServiceRequest,
     PremiumSubscription, PremiumContent, PremiumProgress, PremiumCertificate, PremiumEvent, PremiumRegistration, PremiumFile,
-    PremiumResource)
+    PremiumResource, PremiumPlan)
 from premium_access import can, required
 from premium_resources import detail, reader, visible_clause, parse_local
 from premium_settings import notify
@@ -217,6 +217,19 @@ def install_members(public, admin):
     @member_required
     def account_settings():
         return render_template('premium/account.html', account=reader())
+
+    @public.get('/painel/planos')
+    @member_required
+    def member_plans():
+        from premium import INTERVALS, entitled, subscription_for
+        sub = subscription_for(reader())
+        plans = PremiumPlan.query.filter_by(active=True).order_by(PremiumPlan.price_minor, PremiumPlan.id).all()
+        intervals = {key: label for key, label in INTERVALS.items() if any(plan.interval == key for plan in plans)}
+        selected = request.args.get('periodo')
+        visible_plans = [plan for plan in plans if plan.interval == selected] if selected in intervals else plans
+        return render_template('premium/member_plans.html', plans=visible_plans, intervals=intervals,
+                               selected=selected if selected in intervals else None,
+                               current_plan_id=sub.plan_id if entitled(sub) else None)
 
     @public.post('/cursos/<int:ident>/inscricao')
     @member_required

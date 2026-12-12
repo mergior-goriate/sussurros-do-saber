@@ -58,6 +58,8 @@ test('Premium sign-in opens the dashboard before a subscription is purchased', a
  await form.getByRole('button', { name: 'Entrar', exact: true }).click();
  await expect(page).toHaveURL(/\/premium\/painel$/);
  await expect(page.getByRole('heading', { name: 'Painel Premium', exact: true })).toBeVisible();
+ await expect(page.locator('.site-header, #cookieConsent, #reader-dialog')).toHaveCount(0);
+ await expect(page.getByRole('link', { name: 'Voltar ao portal' })).toBeVisible();
  await expect(page.getByRole('link', { name: 'Ver planos Premium' })).toBeVisible();
  await expect(page.getByRole('button', { name: 'Inscrever-me neste curso' })).toHaveCount(0);
 
@@ -66,7 +68,36 @@ test('Premium sign-in opens the dashboard before a subscription is purchased', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
  }
  const menu = page.getByRole('navigation', { name: 'Navegação Premium' });
- await menu.getByRole('link', { name: 'Subscrição e pagamentos' }).click();
+ const theme = page.getByRole('button', { name: 'Alternar tema' });
+ const initialTheme = await theme.getAttribute('aria-pressed');
+ await theme.click();
+ const updatedTheme = initialTheme === 'true' ? 'false' : 'true';
+ await expect(theme).toHaveAttribute('aria-pressed', updatedTheme);
+ await menu.getByRole('link', { name: 'Pagamentos' }).click();
  await expect(page).toHaveURL(/\/premium\/pagamentos$/);
- await expect(menu.getByRole('link', { name: 'Subscrição e pagamentos' })).toHaveAttribute('aria-current', 'page');
+ await expect(menu.getByRole('link', { name: 'Pagamentos' })).toHaveAttribute('aria-current', 'page');
+ await expect(theme).toHaveAttribute('aria-pressed', updatedTheme);
+ await page.goto('/premium/');
+ await expect(page.locator('.site-header')).toBeVisible();
+});
+
+test('the Premium workspace compares published monthly and annual plans', async ({ page }) => {
+ await page.goto('/premium/painel/planos');
+ await expect(page.getByRole('heading', { name: 'Planos e subscrição', exact: true })).toBeVisible();
+ const monthly = page.locator(`article[aria-labelledby="workspace-plan-${fixture.plan}"]`);
+ const annual = page.locator(`article[aria-labelledby="workspace-plan-${fixture.annual}"]`);
+ await expect(monthly).toContainText('500.00 MZN');
+ await expect(annual).toContainText('1234.56 MZN');
+
+ const periods = page.getByRole('navigation', { name: 'Período dos planos' });
+ await periods.getByRole('link', { name: 'Anual', exact: true }).click();
+ await expect(monthly).toHaveCount(0);
+ await expect(annual).toBeVisible();
+ await expect(periods.getByRole('link', { name: 'Anual', exact: true })).toHaveAttribute('aria-current', 'true');
+ for (const width of [320, 768, 1440]) {
+  await page.setViewportSize({ width, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+ }
+ await annual.getByRole('link', { name: 'Consultar condições' }).click();
+ await expect(page).toHaveURL(new RegExp(`/premium/planos/${fixture.annual}/condicoes$`));
 });

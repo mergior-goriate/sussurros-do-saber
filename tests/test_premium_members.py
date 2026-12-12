@@ -99,6 +99,28 @@ class MemberTests(unittest.TestCase):
         self.assertEqual(self.client.get('/premium/painel').status_code,200)
         self.assertEqual(self.client.get(f'/premium/conteudos/{self.item.id}').status_code,403)
 
+    def test_member_plans_lists_published_prices_and_marks_only_the_active_plan(self):
+        path = '/premium/painel/planos'
+        self.assertEqual(self.client.get(path).location, '/premium/entrar')
+        annual = PremiumPlan(name='Plano anual publicado', interval='annual', price_minor=180000, currency='MZN', active=True)
+        hidden = PremiumPlan(name='Plano em rascunho', interval='annual', price_minor=0, currency='MZN', active=False)
+        db.session.add_all([annual, hidden])
+        db.session.commit()
+        self.login()
+        page = self.client.get(path)
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('no-store', page.headers['Cache-Control'])
+        self.assertNotIn(hidden.name, page.text)
+        self.assertNotIn('Plano activo', page.text)
+
+        self.grant()
+        plans = BeautifulSoup(self.client.get(path).data, 'html.parser')
+        active = plans.select_one('.premium-member-plan.is-current')
+        self.assertEqual(active['aria-labelledby'], f'workspace-plan-{self.plan.id}')
+        annual_page = BeautifulSoup(self.client.get(path + '?periodo=annual').data, 'html.parser')
+        self.assertIsNone(annual_page.select_one('.premium-member-plan.is-current'))
+        self.assertIn('1800.00 MZN', annual_page.select_one(f'#workspace-plan-{annual.id} + .premium-price').get_text())
+
     def test_paid_member_can_start_only_courses_of_the_active_plan(self):
         self.plan.tier = 'pro'
         allowed = self.make_resource(kind='course', plan_ids=[self.plan.id])
