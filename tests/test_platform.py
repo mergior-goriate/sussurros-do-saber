@@ -289,7 +289,7 @@ class PlatformTests(unittest.TestCase):
             self.assertEqual(len(nav.select('img[alt]')), 3)
             portal_logo = nav.select_one('.footer-edition-portal img')
             footer_logo = doc.select_one('.site-footer .footer-brand img')
-            self.assertTrue(portal_logo['src'].endswith('/logo-sussurros-header-white.png'))
+            self.assertTrue(portal_logo['src'].split('?', 1)[0].endswith('/logo-sussurros-header-white.png'))
             self.assertEqual(footer_logo['src'], portal_logo['src'])
             for img, mimetype in zip(
                 nav.select('img'), ('image/png', 'image/webp', 'image/webp'), strict=True
