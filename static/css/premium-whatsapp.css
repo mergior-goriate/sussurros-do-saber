@@ -1,0 +1,48 @@
+.premium-whatsapp-launcher {
+  position: fixed;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #14813a;
+  color: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+
+.premium-whatsapp-launcher svg {
+  width: 36px;
+  height: 36px;
+  fill: currentColor;
+}
+
+.premium-whatsapp-launcher:hover {
+  background: #10682f;
+  color: #fff;
+}
+
+.premium-whatsapp-launcher:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #10682f;
+}
+
+@media (max-width: 500px) {
+  .premium-whatsapp-launcher {
+    right: max(15px, env(safe-area-inset-right));
+    bottom: max(15px, env(safe-area-inset-bottom));
+  }
+
+  .premium-whatsapp-launcher + .back-to-top {
+    bottom: calc(max(15px, env(safe-area-inset-bottom)) + 69px);
+  }
+}
+
+@media (min-width: 501px) {
+  .premium-whatsapp-launcher + .back-to-top {
+    bottom: calc(max(22px, env(safe-area-inset-bottom)) + 70px);
+  }
+}

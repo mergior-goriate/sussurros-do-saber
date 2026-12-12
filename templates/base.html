@@ -1,3 +1,4 @@
+{% set premium_whatsapp = request.blueprint in ('premium', 'billing') %}
 <!doctype html>
 <html lang="{{ 'en' if language == 'en' else 'pt-MZ' }}">
 <head>
@@ -100,6 +101,7 @@ window.dataLayer.push({event:'default_consent'});
 <script nonce="{{ csp_nonce }}" type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Sussurros do Saber","url":"{{ site_url }}","inLanguage":"{{ 'en' if language == 'en' else 'pt-MZ' }}","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"{{ site_url }}{{ url_for('articles') }}?q={search_term_string}"},"query-input":"required name=search_term_string"}}</script>
 <link rel="stylesheet" href="{{ url_for('static',filename='css/reader-accounts.css',v='20261005-notification-cards-v9') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dropcap.css') }}">
+{% if premium_whatsapp %}<link rel="stylesheet" href="{{ url_for('static', filename='css/premium-whatsapp.css') }}">{% endif %}
 {% block head_extra %}{% endblock %}
 <link rel="stylesheet" href="{{ url_for('static',filename='css/notices.css',v='20261018-notice-layout') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/footnotes.css', v='20261019-footnotes-v1') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/public-typography.css', v='20261020-audit-v2') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/footer.css', v='20261128-publication-strip') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='css/header-brand.css',v='20261104-dark-logo-size') }}"></head>
 <body class="public-site bg-paper text-ink antialiased dark:bg-[#081012] dark:text-slate-100 overflow-x-hidden">
@@ -258,13 +260,14 @@ window.dataLayer.push({event:'default_consent'});
     </div>
   </div>
 </section>
+{% if premium_whatsapp %}{% include 'premium/_whatsapp.html' %}{% endif %}
 <button id="backToTop" class="back-to-top" type="button" aria-label="Voltar ao topo" title="Voltar ao topo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 13 6-6 6 6"/><path d="M12 7v11"/></svg></button>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/main.js',v='20261203-adsense-consent') }}" defer></script>
 {% if request.endpoint == 'contact' %}<script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/pages.js',v='20260930-contact') }}" defer></script>{% endif %}
 <script nonce="{{ csp_nonce }}">
-(()=>{let assistantLoaded=false,animationsLoaded=false;
+(()=>{let animationsLoaded=false;{% if not premium_whatsapp %}let assistantLoaded=false;{% endif %}
 const scriptUrls = {
-  'assistant.js': {{ url_for('static', filename='js/assistant.js')|tojson }},
+  {% if not premium_whatsapp %}'assistant.js': {{ url_for('static', filename='js/assistant.js')|tojson }},{% endif %}
   'animations.js': {{ url_for('static', filename='js/animations.js')|tojson }}
 };
 const loadScript = name => {
@@ -273,11 +276,17 @@ const loadScript = name => {
   script.defer = true;
   document.body.appendChild(script);
 };
+{% if not premium_whatsapp %}
 const loadAssistant=()=>{if(assistantLoaded)return;assistantLoaded=true;loadScript('assistant.js')};
+{% endif %}
 const loadAnimations=()=>{if(animationsLoaded)return;animationsLoaded=true;loadScript('animations.js')};
+{% if not premium_whatsapp %}
 document.addEventListener('pointerdown',event=>{if(event.target.closest('[aria-label="Abrir assistente"]'))loadAssistant()},{passive:true,capture:true});
+{% endif %}
 window.addEventListener('load',()=>{if('requestIdleCallback'in window)requestIdleCallback(loadAnimations,{timeout:4000});else setTimeout(loadAnimations,2500)},{once:true});
+{% if not premium_whatsapp %}
 if('requestIdleCallback'in window)requestIdleCallback(loadAssistant,{timeout:6500});else window.addEventListener('load',()=>setTimeout(loadAssistant,3500),{once:true});
+{% endif %}
 })();
 </script>
 {% include 'reader_dialog.html' %}
