@@ -1,3 +1,4 @@
+{% set premium_whatsapp = request.blueprint in ('premium_admin', 'premium_finance') %}
 <!doctype html>
 <html lang="pt">
 <head>
@@ -12,6 +13,7 @@
   <meta name="editorial-dropcap-pattern" content="{{ drop_cap_pattern }}">
   <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/editorial-markers.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dropcap.css') }}">
+  {% if premium_whatsapp %}<link rel="stylesheet" href="{{ url_for('static', filename='css/premium-whatsapp.css') }}">{% endif %}
   {% block extra_head %}{% endblock %}
 <link rel="stylesheet" href="{{ url_for('static',filename='css/notices.css',v='20261018-dark-panel-v2') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/footnotes.css', v='20261019-footnotes-v1') }}"><link rel="stylesheet" href="{{ url_for('static',filename='css/admin-brand.css',v='20261108') }}"></head>
 <body>
@@ -70,6 +72,7 @@
   </main>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/admin-ui.js',v='20261018-dark-panel-v2') }}" defer></script>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/internal-notices.js',v='20261018-dark-panel-v2') }}" defer></script>
+{% if premium_whatsapp %}{% include 'premium/_whatsapp.html' %}{% endif %}
 </body>
 </html>
 

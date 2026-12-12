@@ -28,6 +28,7 @@
   });
 })();
 </script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/premium-whatsapp.css') }}">
 </head>
 <body class="public-site premium-private-site">
 <a class="premium-private-skip" href="#conteudo">Ir para o conteúdo</a>
@@ -49,5 +50,6 @@
 <main class="premium-shell" id="conteudo" tabindex="-1">
   {% block premium_content %}{% endblock %}
 </main>
+{% include 'premium/_whatsapp.html' %}
 </body>
 </html>
