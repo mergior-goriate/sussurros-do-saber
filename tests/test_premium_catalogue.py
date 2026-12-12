@@ -74,7 +74,7 @@ class CatalogueTests(unittest.TestCase):
         self.login()
         response=self.client.get('/premium/pagamentos')
         self.assertEqual(response.status_code,200)
-        self.assertIn('/premium/#planos',response.text)
+        self.assertIn('/premium/painel/planos',response.text)
 
     def test_category_save_preserves_access_control(self):
         self.admin()

@@ -16,7 +16,7 @@
     <span class="premium-badge">{{ ui(state) }}</span>
   </div>
   <p>Escolha um plano para ter acesso aos cursos exclusivos do Premium.</p>
-  <a class="premium-button" href="{{ url_for('premium.index', _anchor='planos') }}">Ver planos Premium</a>
+  <a class="premium-button" href="{{ url_for('premium.member_plans') }}">Ver planos Premium</a>
 </section>
 {% endif %}
 <section class="premium-member-course-section" aria-labelledby="member-courses">

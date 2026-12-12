@@ -105,3 +105,106 @@
   color: var(--private-ink);
   cursor: pointer;
 }
+
+.premium-member-plans-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 22px;
+}
+
+.public-site .premium-shell .premium-member-plans-header h1 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 44px);
+}
+
+.premium-plan-periods {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--pm-line);
+  border-radius: 24px;
+  background: var(--pm-bg);
+}
+
+.premium-plan-periods a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 20px;
+  color: var(--pm-ink);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.premium-plan-periods a:is([aria-current="true"], :hover) {
+  background: var(--pm-tint);
+  color: var(--pm-accent);
+}
+
+.premium-plan-periods [aria-current="true"] { font-weight: 700; }
+
+.premium-member-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.premium-shell .premium-member-plan {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(18px, 2.4vw, 25px);
+  border-radius: 18px;
+}
+
+.premium-shell .premium-member-plan.is-current {
+  --pm-bg: #142f4c;
+  --pm-card: #203d5b;
+  --pm-ink: #f5f9ff;
+  --pm-muted: #dae6f4;
+  --pm-accent: #bfdcff;
+  --pm-line: #526d89;
+  color: var(--pm-ink);
+  border-color: var(--pm-line);
+}
+
+.premium-member-plan-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--pm-muted);
+  font-size: 13px;
+}
+
+.premium-member-plan-label .premium-badge {
+  border: 0;
+  padding-inline: 10px;
+  color: #173053;
+  background: #c5ddff;
+  font-weight: 700;
+}
+
+.public-site .premium-shell .premium-member-plan h2 { font-size: 21px; }
+
+.premium-shell .premium-member-plan .premium-price {
+  margin: 0 0 16px;
+  font-size: clamp(27px, 3vw, 37px);
+  font-variant-numeric: tabular-nums;
+}
+
+.premium-shell .premium-member-plan > a { width: 100%; }
+.premium-shell .premium-member-plan.is-current > .premium-button {
+  border-color: #c5ddff;
+  background: #c5ddff;
+  color: #173053;
+}
+.premium-shell .premium-member-plan.is-current > .premium-button:hover { background: #deebff; }
+.premium-shell .premium-member-plan .premium-benefits { margin: 12px 0 0; }
+.premium-shell .premium-member-plan details { margin-top: 8px; border-top: 1px solid var(--pm-line); }

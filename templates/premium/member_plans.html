@@ -1,0 +1,49 @@
+{% extends 'premium/workspace.html' %}
+{% block title %}{{ ui('Planos e subscrição') }} — Sussurros do Saber{% endblock %}
+{% block premium_workspace_content %}
+<div class="premium-member-plans-header">
+  <h1>Planos e subscrição</h1>
+  {% if intervals|length > 1 %}
+    <nav class="premium-plan-periods" aria-label="{{ ui('Período dos planos') }}">
+      <a href="{{ url_for('premium.member_plans') }}" {% if not selected %}aria-current="true"{% endif %}>Todos</a>
+      {% for value, label in intervals.items() %}
+        <a href="{{ url_for('premium.member_plans', periodo=value) }}" {% if selected == value %}aria-current="true"{% endif %}>{{ ui(label) }}</a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+</div>
+<div class="premium-member-plan-grid">
+  {% for plan in plans %}
+    {% set current = plan.id == current_plan_id %}
+    <article class="premium-card premium-member-plan{% if current %} is-current{% endif %}" aria-labelledby="workspace-plan-{{ plan.id }}">
+      <div class="premium-member-plan-label">
+        <span>{{ ui(intervals[plan.interval]) }}</span>
+        {% if current %}<span class="premium-badge">Plano activo</span>{% endif %}
+      </div>
+      <h2 id="workspace-plan-{{ plan.id }}">{{ plan.name }}</h2>
+      <p class="premium-price">{{ '%.2f'|format(plan.price_minor / 100) }} <span>{{ plan.currency }}</span><small> / {{ ui('ano' if plan.interval == 'annual' else 'mês') }}</small></p>
+      {% if current %}
+        <a class="premium-button" href="{{ url_for('billing.history') }}">Gerir subscrição</a>
+      {% else %}
+        <a class="premium-secondary" href="{{ url_for('premium.conditions', ident=plan.id) }}">Consultar condições</a>
+      {% endif %}
+      {% if plan.description %}<p>{{ plan.description }}</p>{% endif %}
+      {% if plan.benefits %}
+        <ul class="premium-benefits premium-check-list">
+          {% for benefit in plan.benefits[:4] %}<li>{{ benefit }}</li>{% endfor %}
+        </ul>
+        {% if plan.benefits|length > 4 %}
+          <details>
+            <summary>Mais benefícios</summary>
+            <ul class="premium-benefits premium-check-list">
+              {% for benefit in plan.benefits[4:] %}<li>{{ benefit }}</li>{% endfor %}
+            </ul>
+          </details>
+        {% endif %}
+      {% endif %}
+    </article>
+  {% else %}
+    <p class="premium-card">Ainda não há planos Premium disponíveis.</p>
+  {% endfor %}
+</div>
+{% endblock %}
