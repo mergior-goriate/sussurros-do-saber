@@ -48,8 +48,14 @@ class EditorialDiscoveryTests(unittest.TestCase):
     def related(self):
         response = self.client.get('/artigo/'+self.selected.slug)
         self.assertEqual(response.status_code, 200)
-        return [link['href'] for link in BeautifulSoup(response.data, 'html.parser')
-                .select('.article-related-grid > a')]
+        cards = BeautifulSoup(response.data, 'html.parser').select('.article-related-grid > article.story-card')
+        links = []
+        for card in cards:
+            href = card.select_one('a.story-link')['href']
+            self.assertEqual(card.select_one('a.story-comments')['href'], href + '#comentarios')
+            self.assertIsNotNone(card.select_one('button.bookmark[data-id]'))
+            links.append(href)
+        return links
 
     def test_same_category_precedes_newer_unrelated_stories(self):
         older = self.story('Relacionado antigo', day=2)
