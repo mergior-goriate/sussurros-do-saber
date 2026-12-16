@@ -180,12 +180,35 @@ class ScienceVideoTests(unittest.TestCase):
             self.assertEqual(self.client.get(f'/en/videos/{en.slug}').status_code, 404)
             self.assertNotIn(en.slug, self.client.get('/video-sitemap.xml').text)
 
+    def test_admin_video_library_keeps_filters_and_language(self):
+        self.sign_in()
+        video = self.make_video(status='draft', title='Vídeo ' + self.suffix)
+        response = self.client.get('/admin/videos', query_string={
+            'q': self.suffix, 'language': 'pt', 'status': 'draft', 'ui': 'en',
+        })
+        page = BeautifulSoup(response.data, 'html.parser')
+        self.assertEqual(page.select_one('.sv-page h1').get_text(strip=True), 'Science Videos')
+        self.assertEqual(len(page.select('.sv-summary dd, .sv-metrics dd')), 8)
+        self.assertEqual(page.select_one('.sv-row')['href'], f'/admin/videos/{video.id}?ui=en')
+        self.assertEqual(page.select_one('.sv-state').get_text(strip=True), 'Draft')
+        portuguese = self.client.get(page.select_one('.sv-lang')['href'])
+        listing = BeautifulSoup(portuguese.data, 'html.parser')
+        self.assertEqual(listing.select_one('.sv-state').get_text(strip=True), 'Rascunho')
+        self.assertEqual(listing.select_one('input[name=q]')['value'], self.suffix)
+        self.assertEqual(listing.select_one('select[name=language] [selected]')['value'], 'pt')
+        self.assertEqual(listing.select_one('select[name=status] [selected]')['value'], 'draft')
+
     def test_import_is_explicit_and_does_not_upload_or_duplicate(self):
         article = self.article('draft')
         self.sign_in()
         listing = self.client.get('/admin/videos/importar')
         self.assertEqual(listing.status_code, 200)
         self.assertIn(article.title, listing.text)
+        page = BeautifulSoup(listing.data, 'html.parser')
+        box = page.select_one(f'input[name="articles"][value="{article.id}"]')
+        self.assertEqual(box.find_parent('label').find(id=box['aria-labelledby']).text, article.title)
+        self.assertIsNotNone(page.select_one('form [data-video-import-all]'))
+        self.assertIsNotNone(page.select_one('[data-video-counter] output'))
         payload = dict(csrf_token='video-csrf', articles=article.id)
         with patch('storage.cloudinary.uploader.upload') as upload:
             for _ in range(2):

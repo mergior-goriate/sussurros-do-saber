@@ -1,38 +1,108 @@
 {% extends 'admin/base.html' %}
+{% from 'admin/videos/_components.html' import icon, language, thumb, pages with context %}
 {% set en = request.args.get('ui') == 'en' %}
 {% block title %}{{ 'Science Videos' if en else 'Vídeos de Ciência' }}{% endblock %}
-{% block content %}
-<div class="admin-heading"><h1>{{ 'Science Videos' if en else 'Vídeos de Ciência' }}</h1>
-<a href="{{ url_for('admin.video_index', ui=none if en else 'en') }}" lang="{{ 'pt-MZ' if en else 'en' }}">{{ 'Português' if en else 'English' }}</a></div>
-{% if staff_can('article.edit') %}
-<p><a class="admin-btn" href="{{ video_admin_url('video_form') }}">{{ 'New video' if en else 'Novo vídeo' }}</a>
-<a class="admin-btn" href="{{ video_admin_url('video_import') }}">{{ 'Import videos from articles' if en else 'Importar vídeos de artigos' }}</a></p>
-{% endif %}
-<section class="admin-panel" aria-labelledby="video-statistics">
-<h2 id="video-statistics">{{ 'Statistics' if en else 'Estatísticas' }}</h2>
-<dl class="video-admin-stats">
-{% for key, pt, english in [('total','Total','Total'), ('published','Publicados','Published'), ('draft','Rascunhos','Drafts'), ('scheduled','Agendados','Scheduled'), ('views','Visualizações','Views'), ('plays','Reproduções','Plays'), ('average','Média vista (s)','Average watched (s)'), ('completion','Conclusão (%)','Completion (%)')] %}
-<div><dt>{{ english if en else pt }}</dt><dd>{{ stats[key] if stats[key] is not none else '—' }}</dd></div>
-{% endfor %}
-</dl>
-<p>{{ 'Playback, watch time and completion are measured in the native player. Embedded videos count page views.' if en else 'As reproduções, o tempo de visualização e a conclusão são medidos no leitor nativo. Nos vídeos incorporados contam-se as visualizações da página.' }}</p>
-{% if top %}<h3>{{ 'Most viewed' if en else 'Mais visualizados' }}</h3><ol>{% for video, views in top %}<li><a href="{{ video_admin_url('video_form', ident=video.id) }}">{{ video.title }}</a> · {{ views }}</li>{% endfor %}</ol>{% endif %}
-</section>
-<form class="admin-panel editor-form video-admin-form" method="get">
-{% if en %}<input type="hidden" name="ui" value="en">{% endif %}
-<label>{{ 'Search' if en else 'Pesquisar' }}<input type="search" name="q" value="{{ q }}"></label>
-<label>{{ 'Language' if en else 'Idioma' }}<select name="language"><option value="">{{ 'All' if en else 'Todos' }}</option><option value="pt" {{ 'selected' if filters.language == 'pt' }}>Português</option><option value="en" {{ 'selected' if filters.language == 'en' }}>English</option></select></label>
-<label>{{ 'Status' if en else 'Estado' }}<select name="status"><option value="">{{ 'All' if en else 'Todos' }}</option>{% for key, label in video_states.items() if key != 'blocked' %}<option value="{{ key }}" {{ 'selected' if filters.status == key }}>{{ label[1 if en else 0] }}</option>{% endfor %}</select></label>
-<button class="admin-btn">{{ 'Apply' if en else 'Aplicar' }}</button>
-</form>
-<section class="admin-panel">
-{% if rows.items %}<ul>
-{% for video in rows.items %}<li><a href="{{ video_admin_url('video_form', ident=video.id) }}">{{ video.title }}</a> · {{ video.language|upper }} · {{ video_states[video.state][1 if en else 0] }}</li>{% endfor %}
-</ul>{% else %}<p>{{ 'No videos found.' if en else 'Nenhum vídeo encontrado.' }}</p>{% endif %}
-{% if rows.has_prev or rows.has_next %}<nav aria-label="{{ 'Pages' if en else 'Páginas' }}">
-{% if rows.has_prev %}<a rel="prev" href="{{ video_admin_url('video_index', page=rows.prev_num, **filters) }}">{{ 'Previous' if en else 'Anterior' }}</a>{% endif %}
-{% if rows.has_next %}<a rel="next" href="{{ video_admin_url('video_index', page=rows.next_num, **filters) }}">{{ 'Next' if en else 'Seguinte' }}</a>{% endif %}
-</nav>{% endif %}
-</section>
-{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-science-videos.css') }}">{% endblock %}
+{% block content %}
+<div class="sv-page" lang="{{ 'en' if en else 'pt-MZ' }}">
+  <div class="sv-heading">
+    <div class="sv-title">
+      <h1>{{ 'Science Videos' if en else 'Vídeos de Ciência' }}</h1>
+      {{ language(en, rows.page, filters) }}
+    </div>
+    {% if staff_can('article.edit') %}
+    <div class="sv-actions">
+      <a class="sv-btn" href="{{ video_admin_url('video_import') }}">{{ icon('import') }}{{ 'Import videos from articles' if en else 'Importar vídeos de artigos' }}</a>
+      <a class="sv-btn sv-primary" href="{{ video_admin_url('video_form') }}">{{ icon('plus') }}{{ 'New video' if en else 'Novo vídeo' }}</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <section aria-label="{{ 'Statistics' if en else 'Estatísticas' }}">
+    <dl class="sv-summary">
+      {% for key, pt, english in [('total','Total de vídeos','Total videos'), ('published','Publicados','Published'), ('draft','Rascunhos','Drafts'), ('scheduled','Agendados','Scheduled')] %}
+      <div class="sv-panel sv-{{ key }}">
+        <dt><span>{{ icon('video' if key == 'total' else key) }}</span>{{ english if en else pt }}</dt>
+        <dd>{{ stats[key] }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+    <div class="sv-panel sv-performance">
+      <div class="sv-bar">
+        <h2>{{ 'Performance' if en else 'Desempenho' }}</h2>
+        <details class="sv-help">
+          <summary>{{ icon('info') }}{{ 'About these metrics' if en else 'Sobre as métricas' }}</summary>
+          <p>{{ 'Playback, watch time and completion are measured in the native player. Embedded videos count page views.' if en else 'O leitor nativo mede reproduções, tempo de visualização e conclusão. Nos vídeos incorporados contam-se as visualizações da página.' }}</p>
+        </details>
+      </div>
+      <dl class="sv-metrics">
+        {% for key, pt, english, unit in [('views','Visualizações','Views',''), ('plays','Reproduções','Plays',''), ('average','Tempo médio','Average watch time',' s'), ('completion','Conclusão','Completion','%')] %}
+        <div>
+          <dt>{{ icon(key) }}{{ english if en else pt }}</dt>
+          <dd>{% if stats[key] is not none %}{{ stats[key] if en else stats[key]|string|replace('.', ',') }}{{ unit }}{% else %}—{% endif %}</dd>
+        </div>
+        {% endfor %}
+      </dl>
+      {% if top %}
+      <details class="sv-ranking">
+        <summary>{{ 'Most viewed' if en else 'Mais visualizados' }}</summary>
+        <ol>{% for video, views in top %}<li><a href="{{ video_admin_url('video_form', ident=video.id) }}">{{ video.title }}</a> · {{ views }}</li>{% endfor %}</ol>
+      </details>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="sv-panel" aria-labelledby="sv-library">
+    <div class="sv-library">
+      <div class="sv-bar">
+        <h2 id="sv-library">{{ 'Video library' if en else 'Biblioteca de vídeos' }} <span class="sv-count">{{ rows.total }}</span></h2>
+        {% if filters %}<a class="sv-link" href="{{ video_admin_url('video_index') }}">{{ 'Clear filters' if en else 'Limpar filtros' }}</a>{% endif %}
+      </div>
+      <form class="sv-filters" method="get">
+        {% if en %}<input type="hidden" name="ui" value="en">{% endif %}
+        <label>{{ 'Search' if en else 'Pesquisar' }}
+          <span class="sv-search">{{ icon('search') }}<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{{ 'Search by title' if en else 'Pesquisar por título' }}"></span>
+        </label>
+        <label>{{ 'Language' if en else 'Idioma' }}
+          <select name="language">
+            <option value="">{{ 'All' if en else 'Todos' }}</option>
+            <option value="pt" {{ 'selected' if filters.language == 'pt' }}>Português</option>
+            <option value="en" {{ 'selected' if filters.language == 'en' }}>English</option>
+          </select>
+        </label>
+        <label>{{ 'Status' if en else 'Estado' }}
+          <select name="status">
+            <option value="">{{ 'All' if en else 'Todos' }}</option>
+            {% for key, label in video_states.items() if key != 'blocked' %}
+            <option value="{{ key }}" {{ 'selected' if filters.status == key }}>{{ label[1 if en else 0] }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="sv-btn" type="submit">{{ icon('filter') }}{{ 'Apply' if en else 'Aplicar' }}</button>
+      </form>
+    </div>
+    {% if rows.items %}
+    <ul class="sv-list">
+      {% for video in rows.items %}
+      <li>
+        <a class="sv-row" href="{{ video_admin_url('video_form', ident=video.id) }}">
+          {{ thumb(video.thumbnail, video.duration_label) }}
+          <span class="sv-copy"><strong>{{ video.title }}</strong><span>{{ video.language|upper }}{% if video.author %} · {{ video.author }}{% endif %}</span></span>
+          <span class="sv-state sv-{{ video.state }}">{{ video_states[video.state][1 if en else 0] }}</span>
+          {{ icon('next') }}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="sv-empty">
+      {{ icon('search' if filters else 'video') }}
+      <strong>{{ 'No videos found.' if en else 'Nenhum vídeo encontrado.' }}</strong>
+      {% if filters %}<span>{{ 'Try a different title or clear the filters.' if en else 'Experimente outro título ou limpe os filtros.' }}</span>
+      {% elif staff_can('article.edit') %}<span>{{ 'Add a video or import a cover from an article.' if en else 'Crie um vídeo ou importe a capa de um artigo.' }}</span>{% endif %}
+    </div>
+    {% endif %}
+    {{ pages(rows, en, 'video_index', filters) }}
+  </section>
+</div>
+{% endblock %}
