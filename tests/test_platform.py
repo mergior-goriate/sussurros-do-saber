@@ -705,6 +705,12 @@ class PlatformTests(unittest.TestCase):
             db.session.commit()
         response = self.client.get("/revistas/titulo-regressao")
         self.assertEqual(response.status_code, 200)
+        from bs4 import BeautifulSoup
+        doc = BeautifulSoup(response.get_data(as_text=True), 'html.parser')
+        self.assertEqual([node.get_text(strip=True) for node in doc.select("h1")], ["Título do artigo"])
+        self.assertEqual(doc.select_one(".journal-name").get_text(strip=True), "Revista editorial")
+        self.assertEqual(doc.select_one('meta[property="og:title"]')["content"], "Título do artigo")
+        self.assertEqual(doc.select_one('meta[name="twitter:title"]')["content"], "Título do artigo")
         self.assertIn('id="journal-article-title">Título do artigo</h1>'.encode(), response.data)
         self.assertIn("<h2>Introdução</h2>".encode(), response.data)
         self.assertNotIn(b"heading.remove()", response.data)

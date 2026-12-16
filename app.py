@@ -7,6 +7,7 @@ from xml.sax.saxutils import escape
 import requests
 import gzip
 import hashlib
+import mimetypes
 import os
 import re
 import secrets
@@ -37,6 +38,9 @@ from extensions import limiter
 from request_values import DatabaseIdConverter, pagination_page
 from models import AdminUser, Article, Author, Category, Comment, ContactMessage, Journal, Subscriber, EditorialPolicy, db
 
+# Some platforms lack these entries in their system MIME database.
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("image/avif", ".avif")
 app = Flask(__name__)
 app.jinja_env.globals["drop_cap_pattern"] = DROP_CAP_PATTERN
 app.jinja_env.filters['doi_url'] = doi_url

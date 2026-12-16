@@ -22,9 +22,71 @@ if(backToTop){
   backToTop.addEventListener('click',()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
 }
 
-$('#newsletterForm')?.addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,m=$('#newsletterMessage'),email=form.querySelector('input').value;m.textContent=window.sdsText("A confirmar...");try{const r=await fetch('/api/newsletter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})}),d=await r.json();m.textContent=d.message;if(d.ok)form.reset()}catch{m.textContent=window.sdsText("Não foi possível concluir agora.")}});
-$('#calculateStats')?.addEventListener('click',()=>{const v=$('#dataValues').value.trim().split(/[,;\s]+/).filter(Boolean).map(Number).filter(Number.isFinite).sort((a,b)=>a-b),o=$('#statsResult');if(!v.length){o.innerHTML=`<p>${window.sdsHTML("Introduza valores válidos.")}</p>`;return}const m=Math.floor(v.length/2),med=v.length%2?v[m]:(v[m-1]+v[m])/2,avg=v.reduce((a,b)=>a+b,0)/v.length;o.innerHTML=`<div><strong>${v.length}</strong><span>N</span></div><div><strong>${avg.toFixed(2)}</strong><span>${window.sdsHTML("Média")}</span></div><div><strong>${med}</strong><span>${window.sdsHTML("Mediana")}</span></div><div><strong>${v[0]}–${v.at(-1)}</strong><span>${window.sdsHTML("Amplitude")}</span></div>`});
-$('#generateCitation')?.addEventListener('click',()=>{const v=id=>$(id).value.trim(),a=v('#citeAuthor'),y=v('#citeYear'),t=v('#citeTitle'),j=v('#citeJournal');$('#citationResult').textContent=a&&y&&t&&j?`${a} (${y}). ${t}. ${j}.`:window.sdsText("Preencha todos os campos.")});const terms=[[window.sdsText("Amostra"),window.sdsText("Parte de uma população seleccionada para o estudo.")],[window.sdsText("Correlação"),window.sdsText("Medida da associação entre duas variáveis.")],[window.sdsText("Endófito"),window.sdsText("Organismo que vive no interior de uma planta sem causar dano aparente.")],[window.sdsText("Hipótese"),window.sdsText("Proposição verificável que orienta uma investigação.")],['Microbiota',window.sdsText("Conjunto de microrganismos presentes num ambiente.")],[window.sdsText("Variável"),window.sdsText("Característica que pode assumir valores ou categorias diferentes.")]],list=$('#glossaryList'),render=q=>{if(list)list.innerHTML=terms.filter(t=>t.join(' ').toLowerCase().includes(q.toLowerCase())).map(t=>`<div class="term"><strong>${window.sdsHTML(t[0])}</strong><p>${window.sdsHTML(t[1])}</p></div>`).join('')};render('');$('#glossarySearch')?.addEventListener('input',e=>render(e.target.value));
+$('#newsletterForm')?.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget, button=form.querySelector('button'), message=$('#newsletterMessage');
+  if(button.disabled)return;
+  button.disabled=true;
+  message.textContent=window.sdsText("A confirmar...");
+  try{
+    const response=await fetch('/api/newsletter',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-SDS-Language':document.documentElement.lang},
+      body:JSON.stringify({email:form.elements.email.value})
+    });
+    const result=await response.json();
+    message.textContent=result.message || window.sdsText("Não foi possível concluir agora.");
+    if(result.ok)form.reset();
+  }catch{
+    message.textContent=window.sdsText("Não foi possível concluir agora.");
+  }finally{
+    button.disabled=false;
+  }
+});
+
+$('#calculateStats')?.addEventListener('click',()=>{
+  const tokens=$('#dataValues').value.trim().split(/[,;\s]+/).filter(Boolean);
+  const values=tokens.map(Number), output=$('#statsResult');
+  if(!values.length || !values.every(Number.isFinite)){
+    output.textContent=window.sdsText("Introduza valores válidos.");
+    return;
+  }
+  values.sort((a,b)=>a-b);
+  const middle=Math.floor(values.length/2);
+  const median=values.length%2 ? values[middle] : values[middle-1]/2+values[middle]/2;
+  const mean=values.reduce((sum,value)=>sum+value/values.length,0);
+  const range=values.at(-1)-values[0];
+  if(!Number.isFinite(range) || !Number.isFinite(mean)){
+    output.textContent=window.sdsText("Introduza valores válidos.");
+    return;
+  }
+  const format=new Intl.NumberFormat(document.documentElement.lang,{maximumSignificantDigits:14});
+  const average=new Intl.NumberFormat(document.documentElement.lang,{minimumFractionDigits:2,maximumFractionDigits:2});
+  output.innerHTML=`<div><strong>${values.length}</strong><span>N</span></div>
+    <div><strong>${average.format(mean)}</strong><span>${window.sdsHTML("Média")}</span></div>
+    <div><strong>${format.format(median)}</strong><span>${window.sdsHTML("Mediana")}</span></div>
+    <div><strong>${format.format(range)}</strong><span>${window.sdsHTML("Amplitude")}</span></div>`;
+});
+
+$('#generateCitation')?.addEventListener('click',()=>{const v=id=>$(id).value.trim(),a=v('#citeAuthor'),y=v('#citeYear'),t=v('#citeTitle'),j=v('#citeJournal');$('#citationResult').textContent=a&&y&&t&&j?`${a} (${y}). ${t}. ${j}.`:window.sdsText("Preencha todos os campos.")});
+const terms=[[window.sdsText("Amostra"),window.sdsText("Parte de uma população seleccionada para o estudo.")],[window.sdsText("Correlação"),window.sdsText("Medida da associação entre duas variáveis.")],[window.sdsText("Endófito"),window.sdsText("Organismo que vive no interior de uma planta sem causar dano aparente.")],[window.sdsText("Hipótese"),window.sdsText("Proposição verificável que orienta uma investigação.")],['Microbiota',window.sdsText("Conjunto de microrganismos presentes num ambiente.")],[window.sdsText("Variável"),window.sdsText("Característica que pode assumir valores ou categorias diferentes.")]];
+const glossaryList=$('#glossaryList');
+const normalizeTerm=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function renderGlossary(query){
+  if(!glossaryList)return;
+  const search=normalizeTerm(query);
+  const matches=terms.filter(term=>normalizeTerm(term.join(' ')).includes(search));
+  if(!matches.length){
+    glossaryList.textContent=window.sdsText("Nenhum conceito encontrado.");
+    return;
+  }
+  glossaryList.innerHTML=matches.map(([term,definition])=>
+    `<div class="term"><strong>${window.sdsHTML(term)}</strong><p>${window.sdsHTML(definition)}</p></div>`
+  ).join('');
+}
+renderGlossary($('#glossarySearch')?.value || '');
+$('#glossarySearch')?.addEventListener('input',event=>renderGlossary(event.target.value));
+
 let proseSize=1.13;$('#increaseFont')?.addEventListener('click',()=>{$('.prose-article').style.fontSize=`${proseSize=Math.min(1.45,proseSize+.08)}rem`});$('#decreaseFont')?.addEventListener('click',()=>{$('.prose-article').style.fontSize=`${proseSize=Math.max(.95,proseSize-.08)}rem`});$('#shareArticle')?.addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);$('#shareMessage').textContent=window.sdsText("Ligação copiada.")}}catch{}});
 const quiz=[{q:window.sdsText("Qual organelo produz a maior parte do ATP?"),o:[window.sdsText("Núcleo"),window.sdsText("Mitocôndria"),window.sdsText("Ribossoma")],a:1},{q:window.sdsText("O valor de p é usado principalmente para:"),o:[window.sdsText("Medir a amostra"),window.sdsText("Avaliar evidência contra a hipótese nula"),window.sdsText("Calcular a média")],a:1},{q:window.sdsText("Bactérias endofíticas vivem:"),o:[window.sdsText("Dentro dos tecidos vegetais"),window.sdsText("Apenas na água"),window.sdsText("Somente no solo")],a:0}];let qi=0,score=0;function showQuiz(){if(!$('#quizQuestion'))return;const x=quiz[qi];$('#quizQuestion').textContent=`${qi+1}. ${x.q}`;$('#quizOptions').innerHTML=x.o.map((o,i)=>`<button data-answer="${i}">${window.sdsHTML(o)}</button>`).join('');$('#quizFeedback').textContent='';$('#nextQuestion').classList.add('hidden');document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-answer]').forEach(x=>x.disabled=true);const ok=Number(b.dataset.answer)===x.a;if(ok)score++;b.classList.add(ok?'correct':'wrong');$('#quizFeedback').textContent=ok?window.sdsText("Correcto!"):window.sdsText("Resposta correcta: ")+x.o[x.a];$('#nextQuestion').classList.remove('hidden')})}$('#nextQuestion')?.addEventListener('click',()=>{qi++;if(qi<quiz.length)showQuiz();else $('#quizBox').innerHTML=`<div class="quiz-score"><strong>${score}/${quiz.length}</strong><p>${window.sdsHTML("Desafio concluído.")}</p><button class="primary-btn mt-4" data-reload-page>${window.sdsHTML("Tentar novamente")}</button></div>`});showQuiz();
 
