@@ -1,21 +1,72 @@
 <dialog id="reader-dialog" class="reader-dialog" aria-labelledby="reader-title">
-<button type="button" data-reader-close class="reader-close" aria-label="Fechar janela">×</button>
-<h2 id="reader-title">A sua conta no Sussurros do Saber</h2>
-<div id="reader-google" data-client-id="{{ google_login_client_id }}" {% if not google_login_client_id %}hidden{% endif %}><p>Entrar via Google</p><div id="reader-google-button"></div><p id="reader-google-status" role="status" aria-live="polite"></p></div>
-<div id="reader-account-panel" hidden><img data-reader-avatar class="reader-avatar reader-avatar-large" alt="Foto de perfil Google" referrerpolicy="no-referrer" hidden><p id="reader-account-name"></p><a href="/conta/biblioteca">Os meus favoritos</a><form action="{{ url_for('submissions.logout') }}" method="post"><input type="hidden" name="csrf_token"><button type="submit" class="primary-btn">Sair</button></form></div>
-<div id="reader-password-panel">
-<p id="reader-purpose">Entre para guardar artigos e acompanhar actualizações.</p>
-<div class="reader-tabs"><button type="button" data-reader-mode="login" aria-pressed="true">Entrar</button><button type="button" data-reader-mode="register" aria-pressed="false">Criar conta</button></div>
-<form id="reader-auth-form">
-<label id="reader-name-label" hidden>Nome completo<input name="name" minlength="2" maxlength="180" autocomplete="name"></label>
-<label>E-mail<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
-<label>Palavra-passe<input name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
-<p id="reader-password-help" hidden>Use entre 12 e 128 caracteres. Receberá um e-mail para confirmar a conta.</p>
-<button type="submit" class="primary-btn" id="reader-submit">Entrar</button>
-</form>
-<p id="reader-auth-status" role="status" aria-live="polite"></p>
-<a href="{{ url_for('submissions.forgot_password') }}">Esqueci a palavra-passe</a>
-</div>
-<p><a href="/conta/biblioteca">Os meus favoritos</a> · <a href="/conta/notificacoes">Notificações</a></p>
-</dialog>
+  <div class="reader-heading">
+    <img src="{{ url_for('static', filename='icons/android-chrome-192x192.png') }}" width="48" height="48" alt="">
+    <div>
+      <span class="reader-brand">Sussurros do Saber</span>
+      <h2 id="reader-title">A sua conta</h2>
+    </div>
+    <button type="button" data-reader-close class="reader-close" aria-label="Fechar janela">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
 
+  <div class="reader-content">
+    <div id="reader-account-panel" hidden>
+      <img data-reader-avatar class="reader-avatar reader-avatar-large" alt="Foto de perfil Google" referrerpolicy="no-referrer" hidden>
+      <p id="reader-account-name"></p>
+      <a href="/conta/biblioteca">Os meus favoritos</a>
+      <a href="/conta/notificacoes">Notificações</a>
+      <form action="{{ url_for('submissions.logout') }}" method="post">
+        <input type="hidden" name="csrf_token">
+        <button type="submit" class="reader-action">Sair</button>
+      </form>
+    </div>
+
+    <div id="reader-password-panel">
+      <div class="reader-tabs">
+        <button type="button" data-reader-mode="login" aria-pressed="true">Entrar</button>
+        <button type="button" data-reader-mode="register" aria-pressed="false">Criar conta</button>
+      </div>
+      <div id="reader-google" data-client-id="{{ google_login_client_id }}" {% if not google_login_client_id %}hidden{% endif %}>
+        <div id="reader-google-button"></div>
+        <p id="reader-google-status" role="status" aria-live="polite"></p>
+        <div class="reader-divider">ou use o e-mail</div>
+      </div>
+      <form id="reader-auth-form">
+        <div id="reader-name-label" hidden>
+          <label for="reader-name">Nome completo</label>
+          <div class="reader-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></svg>
+            <input id="reader-name" name="name" minlength="2" maxlength="180" autocomplete="name">
+          </div>
+        </div>
+        <div>
+          <label for="reader-email">E-mail</label>
+          <div class="reader-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m4 6 8 6 8-6"/></svg>
+            <input id="reader-email" name="email" type="email" placeholder="nome@exemplo.com" maxlength="254" autocomplete="email" required>
+          </div>
+        </div>
+        <div>
+          <div class="reader-password-row">
+            <label for="reader-password">Palavra-passe</label>
+            <a id="reader-recover" href="{{ url_for('submissions.forgot_password') }}">Esqueci a palavra-passe</a>
+          </div>
+          <div class="reader-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14.5v2"/></svg>
+            <input id="reader-password" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+            <button type="button" id="reader-reveal" aria-label="Mostrar palavra-passe" aria-pressed="false" aria-controls="reader-password">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="reader-slash" d="M3 3l18 18"/></svg>
+            </button>
+          </div>
+          <p id="reader-password-help" hidden>Use entre 12 e 128 caracteres. Receberá um e-mail para confirmar a conta.</p>
+        </div>
+        <button type="submit" class="reader-action" id="reader-submit">
+          <span>Entrar</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+      </form>
+      <p id="reader-auth-status" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</dialog>

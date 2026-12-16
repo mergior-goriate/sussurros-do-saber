@@ -123,6 +123,8 @@ EN_PUBLIC = {
     'A sua biblioteca': 'Your library',
     'A sua biblioteca começa na sua conta.': 'Your library starts with your account.',
     'A sua conta': 'Your account',
+    'ou use o e-mail': 'or use email',
+    'Mostrar palavra-passe': 'Show password',
     'A sua conta ainda não tem uma subscrição Prémio. Após a confirmação do pagamento, poderá consultar aqui os recursos e serviços do plano contratado.': 'Your account does not yet have a Premium subscription. After payment confirmation, you can view the resources and services included in your plan here.',
     'A sua conta no Sussurros do Saber': 'Your Sussurros do Saber account',
     'A sua lista está vazia': 'Your list is empty',
