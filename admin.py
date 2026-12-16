@@ -1014,6 +1014,18 @@ def delete_article(article_id):
     from reader_accounts import ReaderArticle
     ReaderArticle.query.filter_by(article_id=article.id).delete(synchronize_session=False)
     ArticleWorkflow.query.filter_by(article_id=article.id).delete()
+    if db.session.get_bind().dialect.name == "sqlite":
+        # Match the declared CASCADE and SET NULL behaviour even on SQLite
+        # connections without foreign-key enforcement. Row IDs may be reused.
+        from news_models import NewsVersion
+        from video_models import ScienceVideo, VideoPlayback
+        linked = db.select(ScienceVideo.id).where(ScienceVideo.article_id == article.id)
+        VideoPlayback.query.filter(VideoPlayback.video_id.in_(linked)).delete(synchronize_session=False)
+        ScienceVideo.query.filter_by(article_id=article.id).delete(synchronize_session=False)
+        NewsVersion.query.filter_by(related_article_id=article.id).update(
+            {NewsVersion.related_article_id: None, NewsVersion.updated_at: NewsVersion.updated_at},
+            synchronize_session=False,
+        )
     audit('article.deleted','article',article.id)
     db.session.delete(article)
     db.session.commit()

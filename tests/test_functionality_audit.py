@@ -106,6 +106,32 @@ class FunctionalityAuditTests(unittest.TestCase):
         self.assertEqual(ReaderArticle.query.filter_by(article_id=other.id).count(),1)
         self.assertIsNotNone(db.session.get(Article,other.id))
 
+    def test_article_removal_clears_video_and_news_links_before_id_reuse(self):
+        from video_models import ScienceVideo, VideoPlayback
+        from news_models import NewsStory, NewsVersion
+        owner = self.member()
+        article, other = self.article(owner), self.article(owner)
+        story = NewsStory()
+        db.session.add(story)
+        db.session.flush()
+        news = NewsVersion(story_id=story.id, language='pt', slug=self.token,
+                           related_article_id=article.id)
+        videos = [ScienceVideo(article_id=item.id, language='pt', title=item.title, slug=item.slug,
+                               url='https://example.org/video.mp4', asset_key=item.slug)
+                  for item in (article, other)]
+        db.session.add_all([news, *videos])
+        db.session.flush()
+        ids = [video.id for video in videos]
+        db.session.add(VideoPlayback(video_id=ids[0], token=self.token))
+        db.session.commit()
+        self.signin(self.primary)
+        self.assertEqual(self.post(f'/admin/artigos/{article.id}/eliminar').status_code, 302)
+        self.assertIsNone(db.session.get(ScienceVideo, ids[0]))
+        self.assertIsNone(db.session.get(VideoPlayback, self.token))
+        self.assertIsNotNone(db.session.get(ScienceVideo, ids[1]))
+        db.session.refresh(news)
+        self.assertIsNone(news.related_article_id)
+
     def test_deleting_journal_cleans_preferences_but_preserves_mandate_history(self):
         from reader_accounts import ReaderJournal
         from submission_models import Researcher
