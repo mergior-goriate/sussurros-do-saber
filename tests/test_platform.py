@@ -388,6 +388,35 @@ class PlatformTests(unittest.TestCase):
         self.assertIn(f'<link rel="canonical" href="https://www.sussurrosdosaber.com/artigo/{slug}">'.encode(), response.data)
         self.assertNotIn(b'?share=', response.data)
 
+    def test_card_actions_link_to_the_same_article_and_count_only_approved_comments(self):
+        from bs4 import BeautifulSoup
+
+        home = BeautifulSoup(self.client.get("/").data, "html.parser")
+        button = home.select_one(".story-footer .bookmark")
+        article_id = int(button["data-id"])
+        with app.app_context():
+            slug = db.session.get(Article, article_id).slug
+            email = "card-count@example.org"
+            for approved in (True, False, True):
+                db.session.add(Comment(article_id=article_id, name="Leitor", email=email,
+                                       body="Comentário de teste", approved=approved))
+            db.session.commit()
+        try:
+            for path in ("/", "/artigos"):
+                with self.subTest(path=path):
+                    page = BeautifulSoup(self.client.get(path).data, "html.parser")
+                    card = page.select_one(f'.bookmark[data-id="{article_id}"]').find_parent("article")
+                    link = card.select_one(".story-comments")
+                    self.assertEqual(link["href"], f"/artigo/{slug}#comentarios")
+                    self.assertEqual(link.get_text(strip=True), "2")
+                    self.assertEqual(len(card.select(".bookmark")), 1)
+                    self.assertIsNone(card.select_one("a button, a a"))
+                    self.assertIn("0", [a.get_text(strip=True) for a in page.select(".story-comments")])
+        finally:
+            with app.app_context():
+                Comment.query.filter_by(article_id=article_id, email=email).delete()
+                db.session.commit()
+
     def test_article_comments_are_moderated_and_escaped(self):
         with app.app_context():
             article = Article.public_query().first()

@@ -27,7 +27,8 @@ with app.app_context():
             token_nonce=token, verified=True)
         article = Article(title='Artigo favorito '+token, slug='audit-article-'+token,
             summary='Artigo público para teste de favoritos.', body='Texto público do artigo.',
-            status='published', author_id=Author.query.first().id, category_id=Category.query.first().id)
+            status='published', published_at=utcnow(),
+            author_id=Author.query.first().id, category_id=Category.query.first().id)
         journal = Journal(title='Revista de auditoria '+token, article_title='Artigo seguido '+token,
             slug='audit-journal-'+token, description='Conteúdo público do teste.', field='Biologia',
             published=True, content_markdown='# Artigo seguido '+token+'\n\n## Introdução\n\nTexto científico.')

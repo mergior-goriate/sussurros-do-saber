@@ -35,6 +35,27 @@ for(const width of [320,768,1440])test(`real favorite persists, appears in libra
   await page.goto('/artigo/'+user.article_slug);
   await expect(page.locator('.bookmark').first()).toHaveAttribute('aria-pressed','false');
 });
+test('card actions save without navigating and open the correct comments',async({page})=>{
+  const user=fixture();
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/');
+  await page.locator('#cookieReject').click();
+  const bookmark=page.locator(`.story-footer .bookmark[data-id="${user.article_id}"]`);
+  await bookmark.click();
+  await login(page,user);
+  await expect(bookmark).toHaveAttribute('aria-pressed','true');
+  await expect(bookmark.locator('svg')).toBeVisible();
+  await expect(page).toHaveURL('/');
+  await page.goto('/artigos');
+  await expect(bookmark).toHaveAttribute('aria-pressed','true');
+  await bookmark.click();
+  await expect(bookmark).toHaveAttribute('aria-pressed','false');
+  const comments=page.locator('.story-footer').filter({has:page.locator(`[data-id="${user.article_id}"]`)}).locator('.story-comments');
+  await expect(comments).toHaveText('0');
+  await comments.click();
+  await expect(page).toHaveURL('/artigo/'+user.article_slug+'#comentarios');
+  await expect(page.locator('#comentarios')).toBeInViewport();
+});
 test('following an article produces a real notification and disabling it clears the badge',async({page})=>{
   const user=fixture();
   await page.goto('/revistas/'+user.journal_slug);

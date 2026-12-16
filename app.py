@@ -780,6 +780,16 @@ LEARNING_RESOURCES = [
     {"id":9,"type":"Actividade","topic":"Probabilidade","level":"Secundário","title":"Probabilidade em experiências simples","description":"Calcule probabilidades e reconheça acontecimentos independentes.","icon":"½"},
 ]
 
+def approved_comment_counts(items):
+    ids = [item.id for item in items]
+    if not ids:
+        return {}
+    rows = (db.session.query(Comment.article_id, db.func.count(Comment.id))
+            .filter(Comment.article_id.in_(ids), Comment.approved.is_(True))
+            .group_by(Comment.article_id).all())
+    return dict(rows)
+
+
 @app.get("/")
 def home():
     from news import latest_news
@@ -788,7 +798,8 @@ def home():
     hero = Article.public_card_query().options(db.undefer(Article.cover_mode), db.undefer(Article.cover_video)).order_by(Article.featured.desc(), Article.published_at.desc(), Article.id.desc()).first()
     items = ([hero] + Article.public_card_query().filter(Article.id != hero.id)
              .order_by(Article.published_at.desc(), Article.id.desc()).limit(9).all()) if hero else []
-    return render_template("index.html", articles=items, home_news=latest_news(language()), journals=Journal.query.filter_by(published=True).order_by(Journal.publication_date.desc().nullslast(), Journal.updated_at.desc(), Journal.id.desc()).limit(4).all())
+    return render_template("index.html", articles=items, comment_counts=approved_comment_counts(items[1:]),
+                           home_news=latest_news(language()), journals=Journal.query.filter_by(published=True).order_by(Journal.publication_date.desc().nullslast(), Journal.updated_at.desc(), Journal.id.desc()).limit(4).all())
 
 @app.get("/artigos")
 def articles():
@@ -812,6 +823,7 @@ def articles():
     return render_template(
         "articles.html",
         articles=pagination.items,
+        comment_counts=approved_comment_counts(pagination.items),
         pagination=pagination,
         query=request.args.get("q", ""),
         scientific_biography=category == "biografia científica",
@@ -860,6 +872,7 @@ def article(slug):
         "article.html",
         article=selected,
         related=related,
+        comment_counts=approved_comment_counts([selected, *related]),
         comments=comments,
         comment_csrf_token=comment_csrf_token(),
         article_video=science_video_for_article,

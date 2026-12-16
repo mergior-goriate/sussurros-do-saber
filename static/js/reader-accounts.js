@@ -47,7 +47,8 @@ window.sdsHTML=window.sdsHTML||(text=>window.sdsText(text).replace(/[&<>"\']/g,c
   const render = () => {
     document.querySelectorAll('.bookmark').forEach(button => {
       const saved = articleIds.has(String(button.dataset.id));
-      button.textContent = saved ? '♥' : '♡'; button.classList.toggle('saved', saved);
+      if (!button.querySelector('svg')) button.textContent = saved ? '♥' : '♡';
+      button.classList.toggle('saved', saved);
       button.setAttribute('aria-pressed', String(saved));
     });
     for (const [button, key, icon] of [[save, 'saved', 'bookmark'], [alert, 'following', 'bell']]) {
