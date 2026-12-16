@@ -38,6 +38,37 @@ async function configuredPage(page, path='/revistas/revista-de-teste-cientifico'
   return actions;
 }
 
+test('reader dialog keeps the close button reachable and the login form compact',async({page})=>{
+  await configuredPage(page,'/');
+  await page.locator('.reader-header-login').click();
+  const dialog=page.locator('#reader-dialog');
+  const close=dialog.locator('[data-reader-close]');
+  const password=dialog.locator('input[name=password]');
+  const reveal=dialog.locator('#reader-reveal');
+  await expect(dialog.locator('#reader-google-button button')).toBeVisible();
+  await expect(dialog.locator('input[name=email]')).toBeFocused();
+  for (const [width,height] of [[1280,552],[320,568],[390,844]]) {
+    await page.setViewportSize({width,height});
+    await expect(close).toBeInViewport({ratio:1});
+    await expect(dialog.locator('#reader-submit')).toBeInViewport({ratio:1});
+    expect(await dialog.locator('.reader-content').evaluate(el =>
+      el.scrollHeight<=el.clientHeight && el.scrollWidth<=el.clientWidth)).toBe(true);
+  }
+  await password.fill('reader-sample');
+  await reveal.click();
+  await expect(password).toHaveAttribute('type','text');
+  await expect(reveal).toHaveAttribute('aria-pressed','true');
+  await dialog.locator('[data-reader-mode=register]').click();
+  await expect(password).toHaveAttribute('type','password');
+  await expect(dialog.locator('#reader-recover')).toBeHidden();
+  await page.setViewportSize({width:600,height:330});
+  await dialog.locator('#reader-submit').scrollIntoViewIfNeeded();
+  await expect(close).toBeInViewport({ratio:1});
+  await close.click();
+  await expect(page.locator('.reader-header-login')).toBeFocused();
+  await expect(password).toHaveValue('');
+});
+
 test('Google manual button preserves favorite intent and rotates CSRF at 360px',async({page})=>{
   await page.setViewportSize({width:360,height:800});
   const actions=await configuredPage(page,undefined,true);

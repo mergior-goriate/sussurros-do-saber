@@ -85,13 +85,23 @@ window.sdsHTML=window.sdsHTML||(text=>window.sdsText(text).replace(/[&<>"\']/g,c
     }).finally(() => {stateRequest = null;});
     return stateRequest;
   };
+  const reveal = document.getElementById('reader-reveal');
+  const setPasswordVisible = visible => {
+    form.elements.password.type = visible ? 'text' : 'password';
+    reveal.setAttribute('aria-pressed', String(visible));
+  };
+  reveal.addEventListener('click', () => setPasswordVisible(form.elements.password.type === 'password'));
   const setMode = value => {
     mode = value; const register = mode === 'register';
+    setPasswordVisible(false);
+    document.getElementById('reader-recover').hidden = register;
     document.getElementById('reader-name-label').hidden = !register;
     form.elements.name.required = register; form.elements.password.minLength = register ? 12 : 1;
     form.elements.password.autocomplete = register ? 'new-password' : 'current-password';
     document.getElementById('reader-password-help').hidden = !register;
-    document.getElementById('reader-submit').textContent = register ? window.sdsText("Criar conta") : window.sdsText("Entrar");
+    if (register) form.elements.password.setAttribute('aria-describedby', 'reader-password-help');
+    else form.elements.password.removeAttribute('aria-describedby');
+    document.querySelector('#reader-submit span').textContent = register ? window.sdsText("Criar conta") : window.sdsText("Entrar");
     dialog.querySelectorAll('[data-reader-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.readerMode === mode)));
     status.textContent = '';
   };
@@ -150,6 +160,20 @@ window.sdsHTML=window.sdsHTML||(text=>window.sdsText(text).replace(/[&<>"\']/g,c
       document.head.append(script);
     });
   };
+  const googleButton = document.getElementById('reader-google-button');
+  let googleWidth = 0;
+  const renderGoogleButton = () => {
+    const gis = window.google?.accounts?.id;
+    const width = Math.min(400, googleButton.clientWidth);
+    if (!gis || !dialog.open || !width || width === googleWidth) return;
+    googleWidth = width;
+    googleButton.replaceChildren();
+    gis.renderButton(googleButton, {type: 'standard', theme: 'outline', size: 'large', text: 'signin_with',
+      locale: document.documentElement.lang === 'en' ? 'en' : 'pt-PT', width});
+  };
+  if (googleArea?.dataset.clientId && 'ResizeObserver' in window) {
+    new ResizeObserver(() => { if (googleWidth) renderGoogleButton(); }).observe(googleButton);
+  }
   const prepareGoogle = () => {
     if (!googleArea?.dataset.clientId) return Promise.resolve(null);
     if (!googleRequest) googleRequest = (async () => {
@@ -159,15 +183,17 @@ window.sdsHTML=window.sdsHTML||(text=>window.sdsText(text).replace(/[&<>"\']/g,c
       gis.initialize({client_id: googleArea.dataset.clientId, nonce: challenge.nonce,
         callback: acceptGoogle, auto_select: false, button_auto_select: false,
         use_fedcm_for_button: true, cancel_on_tap_outside: true});
-      const button = document.getElementById('reader-google-button'); button.replaceChildren();
-      gis.renderButton(button, {type: 'standard', theme: 'outline', size: 'large', text: 'signin_with',
-        locale: 'pt-PT', width: Math.min(340, Math.max(200, window.innerWidth - 80))});
+      googleWidth = 0;
+      renderGoogleButton();
       return gis;
     })().catch(error => {googleRequest = null; throw error;});
     return googleRequest;
   };
   const open = async (button, callback = null) => {
-    opener = button; pending = callback; setMode('login'); dialog.showModal();
+    opener = button; pending = callback; setMode('login');
+    googleStatus.textContent = '';
+    dialog.showModal();
+    dialog.querySelector('.reader-content').scrollTop = 0;
     window.google?.accounts?.id?.cancel();
     try {
       const state = await sessionState();
@@ -175,13 +201,17 @@ window.sdsHTML=window.sdsHTML||(text=>window.sdsText(text).replace(/[&<>"\']/g,c
       const panel = document.getElementById('reader-account-panel'); panel.hidden = !state.authenticated;
       document.getElementById('reader-account-name').textContent = window.sdsText("Olá, ") + state.name;
       panel.querySelector('[name="csrf_token"]').value = csrf;
-      if (!state.authenticated) form.elements.email.focus();
-      googleRequest = null; await prepareGoogle();
-    } catch (error) {googleStatus.textContent = error.message; status.textContent = error.message;}
+      if (!state.authenticated && dialog.open) {
+        form.elements.email.focus({preventScroll:true});
+        googleRequest = null;
+        try {await prepareGoogle();}
+        catch (error) {googleButton.replaceChildren(); googleStatus.textContent = error.message;}
+      }
+    } catch (error) {status.textContent = error.message;}
   };
   dialog.querySelectorAll('[data-reader-mode]').forEach(button => button.addEventListener('click', () => setMode(button.dataset.readerMode)));
   dialog.querySelector('[data-reader-close]').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => {form.elements.password.value = ''; pending = null; window.google?.accounts?.id?.cancel(); opener?.focus();});
+  dialog.addEventListener('close', () => {form.elements.password.value = ''; setPasswordVisible(false); pending = null; window.google?.accounts?.id?.cancel(); opener?.focus();});
   document.querySelectorAll('[data-reader-open]').forEach(button => button.addEventListener('click', () => open(button)));
   form.addEventListener('submit', async event => {
     event.preventDefault(); const submit = document.getElementById('reader-submit'); submit.disabled = true;

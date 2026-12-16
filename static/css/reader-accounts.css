@@ -1,7 +1,109 @@
-.reader-dialog{width:min(92vw,480px);max-height:90dvh;overflow-y:auto;border:1px solid #bac8da;border-radius:18px;padding:28px;background:#fff;color:#101820;box-shadow:0 24px 80px #0005}.reader-dialog::backdrop{background:#0008}.dark .reader-dialog{background:#101c1f;color:#f8f8f8}.reader-dialog h2{font-size:1.5rem;font-weight:700;padding-right:22px}.reader-dialog p{margin:12px 0;line-height:1.6}.reader-dialog a{color:#3470bc;text-decoration:underline}.reader-close{position:absolute;right:12px;top:8px;font-size:28px;width:44px;height:44px}.reader-tabs{display:flex;gap:12px;margin:20px 0}.reader-tabs button{padding:10px;border-bottom:3px solid transparent}.reader-tabs button[aria-pressed=true]{border-color:#1e4e8c;font-weight:700}.reader-dialog label{display:block;margin:14px 0}.reader-dialog [hidden]{display:none}.reader-dialog input{display:block;width:100%;border:1px solid #99a8bb;border-radius:8px;background:transparent;color:inherit;padding:12px;font-size:16px;margin-top:5px}.reader-dialog :focus-visible{outline:3px solid #5990d0;outline-offset:3px}.reader-dialog button:disabled{opacity:.6}
+/* Reader account dialog */
+.reader-dialog {
+  --panel:#fff; --text:#11243f; --muted:#536780; --accent:#184f91;
+  --line:#d2dce8; --soft:#edf2f8; --selected:#fff; --ring:#2874ca;
+  --gutter:clamp(16px,5vw,30px); --space:18px;
+  width:min(448px,calc(100vw - 24px)); max-width:none;
+  max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
+  margin:auto; padding:0; border:0; border-radius:24px; overflow:hidden;
+  background:var(--panel); color:var(--text); font-size:14px; line-height:1.45;
+  box-shadow:0 26px 90px #00132e42,0 3px 14px #00132e1c;
+}
+.reader-dialog[open] {display:flex; flex-direction:column}
+.reader-dialog::backdrop {background:rgba(7,24,46,.52); backdrop-filter:blur(5px)}
+.dark .reader-dialog {
+  color-scheme:dark; --panel:#112033; --text:#f2f6fb; --muted:#b6c5d8; --accent:#a2ccff;
+  --line:#415571; --soft:#20324a; --selected:#344d6c; --ring:#88bbff;
+}
+.reader-dialog [hidden] {display:none}
+.reader-dialog svg {
+  width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8;
+  stroke-linecap:round; stroke-linejoin:round; flex:none;
+}
+.reader-dialog button {cursor:pointer; font-weight:650}
+.reader-dialog button:disabled {cursor:wait; opacity:.65}
+.reader-dialog :focus-visible {outline:3px solid var(--ring); outline-offset:2px}
+.reader-dialog a {color:var(--accent); font-weight:600; text-underline-offset:3px}
+.reader-dialog a:hover {text-decoration:underline}
+.reader-heading {
+  display:flex; align-items:center; flex:none; gap:12px;
+  padding:26px var(--gutter) 20px;
+}
+.reader-heading img {width:48px; height:48px; flex:none}
+.reader-brand {display:block; font-size:10.5px; line-height:1.4; font-weight:750; text-transform:uppercase; letter-spacing:.135em; color:var(--accent)}
+.reader-heading h2 {margin:2px 0 0; font-size:25px; font-weight:750; line-height:1.18; letter-spacing:-.035em}
+.reader-close, #reader-reveal {
+  display:grid; place-items:center; width:44px; height:44px; flex:none;
+  padding:0; color:var(--muted); border-radius:50%;
+}
+.reader-close {margin-left:auto; margin-right:-6px; background:var(--soft)}
+.reader-close:hover, #reader-reveal:hover {color:var(--accent); background:var(--line)}
+.reader-content {
+  padding:4px var(--gutter) 28px; min-height:0; overflow-y:auto;
+  overscroll-behavior:contain; scrollbar-width:thin; scroll-padding-block:12px;
+}
+#reader-password-panel, #reader-auth-form, #reader-account-panel {display:grid; grid-template-columns:minmax(0,1fr); gap:var(--space)}
+.reader-dialog .reader-tabs {
+  display:grid; grid-template-columns:1fr 1fr; gap:4px;
+  border-radius:14px; background:var(--soft); padding:4px;
+}
+.reader-tabs button {min-height:42px; border-radius:10px; color:var(--muted)}
+.reader-tabs button:hover {color:var(--accent)}
+.reader-tabs button[aria-pressed=true] {background:var(--selected); color:var(--accent); box-shadow:0 1px 5px #0c2c5224}
+#reader-google-button {min-height:40px; display:grid; justify-items:center; overflow:hidden; border-radius:5px}
+.reader-divider {display:flex; align-items:center; gap:12px; margin-top:var(--space); color:var(--muted); font-size:13px}
+.reader-divider::before,.reader-divider::after {content:""; height:1px; background:var(--line); flex:1}
+.reader-dialog label {font-weight:650; font-size:14px}
+.reader-password-row {display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:3px 8px}
+#reader-recover {font-size:12.5px}
+.reader-field {position:relative; margin-top:6px; color:var(--muted)}
+.reader-field > svg {position:absolute; top:50%; left:14px; transform:translateY(-50%); pointer-events:none}
+.reader-field input {
+  display:block; width:100%; min-width:0; height:48px; padding:0 14px 0 44px;
+  border:1px solid var(--line); border-radius:11px; background:var(--panel); color:var(--text); font-size:16px;
+}
+.reader-field input::placeholder {color:var(--muted); opacity:.85}
+.reader-field input:focus {outline:none; border-color:var(--ring); box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 14%,transparent)}
+.reader-field:focus-within {color:var(--accent)}
+#reader-password {padding-right:48px}
+#reader-password::-ms-reveal {display:none}
+#reader-reveal {position:absolute; right:2px; top:50%; transform:translateY(-50%); border-radius:10px}
+#reader-reveal[aria-pressed=false] .reader-slash {display:none}
+.reader-action {
+  width:100%; min-height:48px; padding:10px 16px; display:flex; align-items:center;
+  justify-content:center; gap:10px; border-radius:12px; background:#1c5193; color:white;
+  font-size:16px; box-shadow:0 3px 6px #0d39781a;
+}
+.reader-action:hover {background:#123e77}
+.dark .reader-action {background:#2d68ad}
+.dark .reader-action:hover {background:#245894}
+#reader-password-help {color:var(--muted); font-size:13px; margin-top:8px}
+.reader-dialog [role=status]:empty {display:none}
+.reader-dialog [role=status]:not(:empty) {
+  background:var(--soft); color:var(--text); padding:10px 12px;
+  border-radius:10px; overflow-wrap:anywhere; font-size:14px;
+}
+#reader-google:has(#reader-google-status:not(:empty)) #reader-google-button:empty {display:none}
+#reader-account-panel {text-align:center; gap:12px}
+#reader-account-panel .reader-avatar-large {width:64px; height:64px; margin:0 auto}
+#reader-account-name {font-size:18px; font-weight:700; overflow-wrap:anywhere}
+#reader-account-panel a {background:var(--soft); padding:13px; border-radius:12px}
+@media(max-width:380px) {
+  .reader-heading {gap:9px}
+  .reader-heading img {height:40px; width:40px}
+  .reader-heading h2 {font-size:22px}
+  .reader-brand {font-size:9.5px; letter-spacing:.09em}
+  #reader-recover {font-size:12px}
+}
+@media(max-height:590px) {
+  .reader-dialog {--space:12px; border-radius:18px}
+  .reader-heading {padding-block:14px 10px}
+  .reader-content {padding-bottom:16px}
+  .reader-field input,.reader-action {height:44px; min-height:44px}
+}
 
 
-.reader-header-login{font-size:14px;font-weight:700;padding:8px 10px;border:1px solid currentColor;border-radius:8px;white-space:nowrap;min-height:44px}.reader-header-login:focus-visible{outline:3px solid #5990d0;outline-offset:2px}#reader-google-button{min-height:44px;max-width:100%;overflow:hidden}#reader-google-status{font-size:14px}#reader-google{margin:16px 0}.reader-dialog form[hidden],.reader-dialog div[hidden]{display:none}@media(max-width:480px){.reader-dialog{padding:20px}.reader-header-login{padding:8px;font-size:13px}}
+.reader-header-login{font-size:14px;font-weight:700;padding:8px 10px;border:1px solid currentColor;border-radius:8px;white-space:nowrap;min-height:44px}.reader-header-login:focus-visible{outline:3px solid #5990d0;outline-offset:2px}@media(max-width:480px){.reader-header-login{padding:8px;font-size:13px}}
 
 .reader-header-login{display:inline-flex;align-items:center;gap:6px}.reader-avatar{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}.reader-avatar[hidden]{display:none}.reader-avatar-large{width:64px;height:64px;margin:12px 0}@media(max-width:480px){.reader-header-login:has(.reader-avatar:not([hidden])){padding:6px}.reader-avatar{width:24px;height:24px}}
 
