@@ -1,0 +1,18 @@
+{% macro article_actions(item, href='') %}
+  {% set count = comment_counts.get(item.id, 0) %}
+  <span class="story-actions">
+    <a class="story-comments" href="{{ href }}#comentarios"
+       aria-label="{{ ui('Comentários') }} ({{ count }}) · {{ item.title }}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+        <path d="M5 3h14a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-1v4l-7-4H5a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Z"/>
+      </svg>
+      <span>{{ count }}</span>
+    </a>
+    <button type="button" class="bookmark" data-id="{{ item.id }}"
+            aria-label="{{ ui('Guardar nos favoritos') }} · {{ item.title }}" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+        <path d="M4 3h16v18l-8-5-8 5Z"/>
+      </svg>
+    </button>
+  </span>
+{% endmacro %}

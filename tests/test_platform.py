@@ -412,6 +412,12 @@ class PlatformTests(unittest.TestCase):
                     self.assertEqual(len(card.select(".bookmark")), 1)
                     self.assertIsNone(card.select_one("a button, a a"))
                     self.assertIn("0", [a.get_text(strip=True) for a in page.select(".story-comments")])
+            detail = BeautifulSoup(self.client.get(f"/artigo/{slug}").data, "html.parser")
+            actions = detail.select_one(".article-reading-time .story-actions")
+            self.assertEqual(actions.select_one(".story-comments")["href"], "#comentarios")
+            self.assertEqual(actions.select_one(".story-comments").get_text(strip=True), "2")
+            self.assertEqual(actions.select_one(".bookmark")["data-id"], str(article_id))
+            self.assertEqual(detail.select_one("#comentarios .comments-count").get_text(strip=True), "2")
         finally:
             with app.app_context():
                 Comment.query.filter_by(article_id=article_id, email=email).delete()
