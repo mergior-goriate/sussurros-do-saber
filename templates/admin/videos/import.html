@@ -1,21 +1,68 @@
 {% extends 'admin/base.html' %}
+{% from 'admin/videos/_components.html' import icon, language, thumb, pages with context %}
 {% set en = request.args.get('ui') == 'en' %}
+{% block title %}{{ 'Import videos from articles' if en else 'Importar vídeos de artigos' }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-science-videos.css') }}">{% endblock %}
 {% block content %}
-<a href="{{ video_admin_url('video_index') }}">{{ 'Science Videos' if en else 'Vídeos de Ciência' }}</a>
-<h1>{{ 'Import videos from articles' if en else 'Importar vídeos de artigos' }}</h1>
-<p>{{ 'Selected covers are imported as drafts for editorial review.' if en else 'As capas seleccionadas são importadas como rascunhos para revisão editorial.' }}</p>
-{% if rows.items %}
-<form method="post" class="admin-panel editor-form video-admin-form">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<label><input type="checkbox" data-video-import-all> {{ 'Select all on this page' if en else 'Seleccionar todos nesta página' }}</label>
-{% for item in rows.items %}<label><input type="checkbox" name="articles" value="{{ item.id }}"> {{ item.title }}</label>{% endfor %}
-<button class="admin-btn">{{ 'Import drafts' if en else 'Importar rascunhos' }}</button>
-</form>
-<script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/admin-video-import.js') }}" defer></script>
-{% else %}<p>{{ 'No article covers available.' if en else 'Nenhuma capa de artigo disponível.' }}</p>{% endif %}
-<nav aria-label="{{ 'Pages' if en else 'Páginas' }}">
-{% if rows.has_prev %}<a rel="prev" href="{{ video_admin_url('video_import', page=rows.prev_num) }}">{{ 'Previous' if en else 'Anterior' }}</a>{% endif %}
-{% if rows.has_next %}<a rel="next" href="{{ video_admin_url('video_import', page=rows.next_num) }}">{{ 'Next' if en else 'Seguinte' }}</a>{% endif %}
-</nav>
+<div class="sv-page" lang="{{ 'en' if en else 'pt-MZ' }}">
+  <div>
+    <div class="sv-bar sv-back">
+      <a class="sv-link" href="{{ video_admin_url('video_index') }}">{{ icon('back') }}{{ 'Science Videos' if en else 'Vídeos de Ciência' }}</a>
+      {{ language(en, rows.page) }}
+    </div>
+    <h1>{{ 'Import videos from articles' if en else 'Importar vídeos de artigos' }}</h1>
+    <p class="sv-description">{{ 'Selected covers are imported as drafts for editorial review.' if en else 'As capas seleccionadas são importadas como rascunhos para revisão editorial.' }}</p>
+  </div>
+
+  <section class="sv-panel" aria-labelledby="sv-available">
+    <div class="sv-bar sv-available">
+      <h2 id="sv-available">{{ 'Available articles' if en else 'Artigos disponíveis' }} <span class="sv-count">{{ rows.total }}</span></h2>
+      {% if rows.items %}
+      <label class="sv-search" hidden data-video-search>
+        {{ icon('search') }}
+        <input type="search" aria-label="{{ 'Search this page' if en else 'Pesquisar nesta página' }}" placeholder="{{ 'Search this page' if en else 'Pesquisar nesta página' }}">
+      </label>
+      {% endif %}
+    </div>
+    {% if rows.items %}
+    <form method="post" class="sv-import">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="sv-select-all" hidden>
+        <input type="checkbox" data-video-import-all>
+        <span>{{ 'Select all on this page' if en else 'Seleccionar todos nesta página' }}</span>
+        <span hidden>{{ 'Select all results on this page' if en else 'Seleccionar todos os resultados desta página' }}</span>
+      </label>
+      <ul class="sv-list">
+        {% for item in rows.items %}
+        <li>
+          <label class="sv-row">
+            <input type="checkbox" name="articles" value="{{ item.id }}" aria-labelledby="sv-title-{{ item.id }}">
+            {{ thumb(item.cover_poster) }}
+            <span class="sv-copy">
+              <strong id="sv-title-{{ item.id }}">{{ item.title }}</strong>
+              <span>{{ item.date }} · {% if item.cover_format == 'video_animated' %}{{ 'Animated cover' if en else 'Capa animada' }}{% else %}{{ 'Video cover' if en else 'Capa em vídeo' }}{% endif %}</span>
+            </span>
+          </label>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="sv-empty" data-video-no-match hidden>{{ 'No matches on this page.' if en else 'Nenhum resultado nesta página.' }}</p>
+      <div class="sv-selection">
+        <div class="sv-actions" data-video-counter hidden>
+          <output aria-live="polite">
+            {{ 'Selected' if en else 'Seleccionados' }} <strong>0</strong> / {{ rows.items|length }}
+            <span data-video-hidden hidden>(<b>0</b> {{ 'outside this search' if en else 'fora da pesquisa' }})</span>
+          </output>
+          <button class="sv-link" type="button" data-video-clear>{{ 'Clear selection' if en else 'Limpar selecção' }}</button>
+        </div>
+        <button type="submit" class="sv-btn sv-primary">{{ icon('import') }}{{ 'Import drafts' if en else 'Importar rascunhos' }}</button>
+      </div>
+    </form>
+    <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/admin-video-import.js') }}" defer></script>
+    {% else %}
+    <div class="sv-empty">{{ icon('video') }}<strong>{{ 'No article covers available.' if en else 'Nenhuma capa de artigo disponível.' }}</strong></div>
+    {% endif %}
+    {{ pages(rows, en, 'video_import') }}
+  </section>
+</div>
 {% endblock %}
