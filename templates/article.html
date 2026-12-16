@@ -138,9 +138,10 @@
         <h2 id="comments-title">Converse sobre este artigo</h2>
         <p>Partilhe dúvidas, ideias e perspectivas com outros leitores.</p>
       </div>
-      <span class="comments-count" aria-label="{{ comments|length }} comentário{% if comments|length != 1 %}s{% endif %}">
+      {% set total_comments = comment_counts.get(article.id, 0) %}
+      <span class="comments-count" aria-label="{{ ui('Comentários') }} ({{ total_comments }})">
         <i class="fa-regular fa-comment" aria-hidden="true"></i>
-        {{ comments|length }}
+        {{ total_comments }}
       </span>
     </header>
     <div class="comments-layout">
@@ -184,7 +185,7 @@
       <div class="comments-list" aria-live="polite">
         <div class="comments-list-heading">
           <h3>Comentários publicados</h3>
-          <span>{{ comments|length }}</span>
+          <span>{{ total_comments }}</span>
         </div>
         {% if comments %}
           {% for comment in comments %}
@@ -215,9 +216,11 @@
 >
   <h2 class="section-rule"><span>Continue a explorar</span></h2>
   <div class="article-related-grid grid md:grid-cols-3 gap-6 mt-7">
-    {% for item in related %}<a
+    {% for item in related %}
+    <article class="story-card">
+      <a
       href="{{ url_for('article',slug=item.slug) }}"
-      class="story-card"
+      class="story-link"
       ><img
         src="{{ item.cover_poster|image_variant(640) }}"
         srcset="{{ item.cover_poster|image_variant(360) }} 360w, {{ item.cover_poster|image_variant(640) }} 640w"
@@ -232,8 +235,10 @@
       <div class="p-5">
         <span class="eyebrow">{{ item.category }}</span>
         <h3 class="font-serif text-2xl mt-2">{{ item.title }}</h3>
-      </div></a
-    >{% endfor %}
+      </div></a>
+      {% include 'partials/article_card_footer.html' %}
+    </article>
+    {% endfor %}
   </div>
 </section>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static',filename='js/article-cover-player.js',v='20261021-v1') }}" defer></script>

@@ -1747,3 +1747,37 @@ main>section:nth-of-type(n+2),footer{content-visibility:auto;contain-intrinsic-s
 .journal-article-topline{flex-wrap:wrap;}
 .journal-article-share{flex-wrap:wrap;max-width:100%;}
 @media(max-width:600px){.journal-article-share{gap:4px;}.journal-article-share a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;}}
+
+/* Article cards share the same controls across lists and related stories. */
+.story-card:has(> .story-link) { display:flex; flex-direction:column; min-width:0; }
+.story-link { flex:1; overflow-wrap:anywhere; }
+.story-link > .p-5 { padding-bottom:.5rem; }
+.story-footer {
+  display:flex; align-items:center; flex-wrap:wrap; gap:0 .4rem;
+  padding:0 1.25rem .65rem; color:#505b66;
+}
+.story-footer .article-meta { margin:0; opacity:1; }
+.story-actions {
+  display:flex; align-items:center; margin-left:auto; margin-right:-.75rem;
+  font-size:.875rem; font-weight:650; font-variant-numeric:tabular-nums;
+}
+.story-actions::before, .story-comments::after {
+  content:""; width:1px; height:1rem; background:#eb751c;
+}
+.story-comments, .story-actions .bookmark {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:44px; height:44px; color:inherit; border-radius:6px;
+}
+.story-comments { gap:.5rem; padding-left:.75rem; }
+.story-comments::after { margin-left:.25rem; }
+.story-actions .bookmark {
+  position:static; background:transparent; border:0; box-shadow:none; cursor:pointer;
+}
+.story-actions svg { color:#81868b; }
+.story-actions .bookmark[aria-pressed="true"] { color:#1e4e8c; background:#e5effb; }
+.story-actions :is(a,button):is(:hover,:focus-visible) { color:#1e4e8c; }
+.story-actions :is(a,button):is(:hover,:focus-visible,[aria-pressed="true"]) svg { color:inherit; }
+.story-actions :focus-visible { outline:2px solid currentColor; outline-offset:1px; }
+.dark .story-footer, .dark .story-actions svg { color:#becbd5; }
+.dark .story-actions .bookmark[aria-pressed="true"] { color:#a8d1ff; background:#1b3652; }
+.dark .story-actions :is(a,button):is(:hover,:focus-visible) { color:#a8d1ff; }
