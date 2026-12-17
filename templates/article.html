@@ -27,8 +27,6 @@
         <span class="article-date"><span class="article-date-label">Actualizado em</span><time datetime="{{ article.updated_at.isoformat() }}">{{ article.updated_at.strftime('%d/%m/%Y') }}</time></span>
         <span class="article-reading-time">
           {{ article.read_time }}
-          <button type="button" class="bookmark" data-id="{{ article.id }}"
-                  aria-label="{{ ui('Guardar este artigo nos favoritos') }}" aria-pressed="false">♡</button>
           {{ article_actions(article) }}
         </span>
       </p>

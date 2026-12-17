@@ -35,21 +35,20 @@ for(const width of [320,768,1440])test(`real favorite persists, appears in libra
   await page.goto('/artigo/'+user.article_slug);
   await expect(page.locator('.bookmark').first()).toHaveAttribute('aria-pressed','false');
 });
-test('article bookmark syncs with the heart and comment link stays on the page',async({page})=>{
+test('article header has a single bookmark and comments open on the same page',async({page})=>{
   const user=fixture();
   await page.setViewportSize({width:320,height:800});
   await page.goto('/artigo/'+user.article_slug);
   await page.locator('#cookieReject').click();
   const row=page.locator('.article-reading-time');
-  const heart=row.locator(':scope > .bookmark');
+  await expect(page.locator('.article-header .bookmark')).toHaveCount(1);
   const marker=row.locator('.story-actions .bookmark');
   await marker.click();
   await login(page,user);
-  await expect(heart).toHaveAttribute('aria-pressed','true');
   await expect(marker).toHaveAttribute('aria-pressed','true');
   await page.reload();
   await expect(marker).toHaveAttribute('aria-pressed','true');
-  await heart.click();
+  await marker.click();
   await expect(marker).toHaveAttribute('aria-pressed','false');
   await expect(marker.locator('svg')).toBeVisible();
   await expect(row.locator('.story-comments')).toHaveText('0');

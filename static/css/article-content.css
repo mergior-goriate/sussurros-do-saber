@@ -232,14 +232,11 @@
 .article-page .article-meta-row .reading-tools{flex:0 0 auto}
 @media(max-width:767px){.article-page .article-meta-row{align-items:flex-end}}
 
-/* Keep the heart, discussion and bookmark together at the end of the byline. */
+/* Keep the discussion and bookmark next to the reading time. */
 .article-page .article-byline{flex-wrap:wrap;opacity:1;color:#505b66}
 .dark .article-page .article-byline{color:#becbd5}
 .article-reading-time .story-actions{margin:0;letter-spacing:normal}
-.article-reading-time > .bookmark:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-.article-reading-time > .bookmark[aria-pressed="true"]{color:var(--coral)}
 .article-page .article-byline .article-reading-time{display:inline-flex;align-items:center;gap:12px}
-.article-page .article-reading-time > .bookmark{position:static;flex:0 0 auto;width:44px;height:44px;margin:0}
 
 /* Category links provide a visible hover and keyboard-focus state. */
 .article-category-link:hover{text-decoration:underline;text-underline-offset:.25em}
@@ -300,16 +297,6 @@
     padding-top: 8px;
     gap: 12px;
   }
-  .public-site .article-reading-time > .bookmark {
-    margin-left: auto;
-    width: 44px;
-    height: 44px;
-    box-shadow: none;
-    border: 1px solid var(--line);
-    background: transparent;
-    color: inherit;
-  }
-  .public-site .article-reading-time > .bookmark[aria-pressed="true"] { color: var(--coral); }
 }
 
 /* Keep author initials readable when a profile has no photograph. */
