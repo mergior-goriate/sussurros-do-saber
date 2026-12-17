@@ -29,7 +29,8 @@
   display:flex; align-items:center; flex:none; gap:12px;
   padding:26px var(--gutter) 20px;
 }
-.reader-heading img {width:48px; height:48px; flex:none}
+.reader-heading img {width:48px; height:48px; flex:none; object-fit:contain}
+.dark .reader-heading img {box-sizing:border-box; padding:4px; border-radius:12px; background:#fff}
 .reader-brand {display:block; font-size:10.5px; line-height:1.4; font-weight:750; text-transform:uppercase; letter-spacing:.135em; color:var(--accent)}
 .reader-heading h2 {margin:2px 0 0; font-size:25px; font-weight:750; line-height:1.18; letter-spacing:-.035em}
 .reader-close, #reader-reveal {
