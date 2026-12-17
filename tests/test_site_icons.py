@@ -84,3 +84,14 @@ class SiteIconTests(unittest.TestCase):
         soup = BeautifulSoup(response.data, 'html.parser')
         self.assertIsNotNone(soup.head.select_one('link[rel="icon"][sizes="192x192"]'))
         self.assertEqual(soup.head.select_one('link[rel="shortcut icon"]')['href'], '/favicon.ico')
+
+    def test_legacy_and_48px_icons_match_the_distributed_assets(self):
+        client = app.test_client()
+        with client.get('/static/img/favicon.png') as legacy, client.get('/static/icons/favicon-16x16.png') as small:
+            self.assertEqual(legacy.status_code, 200)
+            self.assertEqual(legacy.data, small.data)
+        with client.get('/favicon.ico') as ico, client.get('/static/icons/favicon-48x48.png') as png:
+            with Image.open(io.BytesIO(ico.data)) as package, Image.open(io.BytesIO(png.data)) as icon:
+                frame = package.ico.getimage((48, 48))
+                self.assertEqual(icon.size, frame.size)
+                self.assertEqual(icon.convert('RGBA').tobytes(), frame.convert('RGBA').tobytes())
