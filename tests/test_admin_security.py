@@ -10,13 +10,23 @@ database_file = tempfile.NamedTemporaryFile(suffix='.db', delete=False)
 database_file.close()
 os.environ['DATABASE_URL'] = 'sqlite:///' + database_file.name
 os.environ['SECRET_KEY'] = 'admin-security-test-secret'
-atexit.register(lambda: Path(database_file.name).unlink(missing_ok=True))
 from werkzeug.security import generate_password_hash
 from werkzeug.exceptions import BadRequest
 from app import app, seed_database
 from admin import complete_admin_login, begin_two_factor_challenge, totp_code
 from models import AdminUser, Journal, db
 from extensions import limiter
+
+
+def remove_test_database():
+    # Release pooled SQLite file handles before unlinking the test database on Windows.
+    with app.app_context():
+        db.session.remove()
+        db.engine.dispose()
+    Path(database_file.name).unlink(missing_ok=True)
+
+
+atexit.register(remove_test_database)
 
 
 class AdminSecurityTests(unittest.TestCase):
@@ -232,16 +242,17 @@ class AdminSecurityTests(unittest.TestCase):
                 self.journal.content_markdown = 'Edited private draft'
                 self.assertEqual(render_journal_pdf(self.journal).data, b'%PDF-test')
                 self.assertEqual(build.call_count, 2)
-            self.assertEqual(Path(folder, 'pdf-cache').stat().st_mode & 0o777, 0o700)
+            if os.name == 'posix':
+                self.assertEqual(Path(folder, 'pdf-cache').stat().st_mode & 0o777, 0o700)
 
     def test_pdf_concurrent_generation_returns_retry_response(self):
-        import fcntl
         from pdf_cache import cached_pdf_response
+        from worker_lock import lock_generation
         with tempfile.TemporaryDirectory() as folder, patch.object(app, 'instance_path', folder):
             root = Path(folder)/'pdf-cache'
             root.mkdir()
-            with open(root/'generation.lock','wb') as slot:
-                fcntl.flock(slot, fcntl.LOCK_EX|fcntl.LOCK_NB)
+            with open(root/'generation.lock','w+b') as slot:
+                lock_generation(slot)
                 with patch('app.build_journal_pdf') as build:
                     result = cached_pdf_response(self.journal, build)
                     self.assertEqual(result.status_code, 503)

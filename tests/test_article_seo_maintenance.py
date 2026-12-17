@@ -1,4 +1,5 @@
 import importlib.util
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -55,7 +56,8 @@ class SEOMaintenanceTests(unittest.TestCase):
         after = self.row()
         for k in self.before.keys() - {'title', 'summary', 'updated_at'}:
             self.assertEqual(after[k], self.before[k])
-        self.assertEqual(backup.stat().st_mode & 0o777, 0o600)
+        if os.name == 'posix':
+            self.assertEqual(backup.stat().st_mode & 0o777, 0o600)
         recovery = json.loads(backup.read_text())
         seo.change(self.engine, recovery, Path(self.temp.name) / 'undo.json', 'Teste', restore=True)
         self.assertEqual(self.row()['title'], self.before['title'])

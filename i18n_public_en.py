@@ -713,6 +713,10 @@ EN_PUBLIC = {
     'Inscrever-me neste curso': 'Enrol in this course',
     'Inscrição cancelada': 'Enrolment cancelled',
     'Inscrição confirmada.': 'Enrolment confirmed.',
+    'Inscrição confirmada. Pode cancelar através da ligação incluída em cada boletim.':
+        'Subscription confirmed. You can unsubscribe using the link in each newsletter.',
+    'Inscrição confirmada. Pode cancelar através da ligação incluída em cada boletim. O envio de e-mails ainda aguarda activação no servidor.':
+        'Subscription confirmed. You can unsubscribe using the link in each newsletter. Email delivery is not yet enabled on the server.',
     'Inscrição registada em': 'Enrolment registered on',
     'Inscrições e eventos': 'Enrolments and events',
     'Insira e confira o conteúdo do artigo antes de publicar.': 'Enter and check the article content before publishing.',
@@ -785,6 +789,7 @@ EN_PUBLIC = {
     'Meio hipotónico': 'Hypotonic medium',
     'Melhoria contínua': 'Continuous improvement',
     'Membros e Subscrições': 'Members and Subscriptions',
+    'Nenhum conceito encontrado.': 'No matching concepts.',
     'Mensagem recebida.': 'Message received.',
     'Mensagem recebida. Obrigado por contactar o Sussurros do Saber.': 'Message received. Thank you for contacting Sussurros do Saber.',
     'Mensal ou anual. Ao seu ritmo.': 'Monthly or annual. At your own pace.',

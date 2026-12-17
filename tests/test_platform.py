@@ -1,3 +1,4 @@
+import atexit
 import os
 import tempfile
 import unittest
@@ -25,6 +26,16 @@ from models import AdminUser, Article, Author, Comment, Journal, db  # noqa: E40
 
 
 from security_test_support import authenticate_test_session
+
+
+@atexit.register
+def remove_test_database():
+    # Other modules reuse this application and its SQLite database after PlatformTests.
+    with app.app_context():
+        db.session.remove()
+        db.engine.dispose()
+    Path(database_file.name).unlink(missing_ok=True)
+
 
 class PlatformTests(unittest.TestCase):
     def test_google_cmp_is_explicitly_enabled_and_excludes_private_and_error_pages(self):
@@ -165,13 +176,6 @@ class PlatformTests(unittest.TestCase):
     def setUpClass(cls):
         app.config.update(TESTING=True, RATELIMIT_ENABLED=False)
         cls.client = app.test_client()
-
-    @classmethod
-    def tearDownClass(cls):
-        with app.app_context():
-            db.session.remove()
-            db.engine.dispose()
-        os.unlink(database_file.name)
 
     def test_cookie_consent_controls_and_policy_are_available(self):
         response = self.client.get("/")
@@ -711,6 +715,12 @@ class PlatformTests(unittest.TestCase):
             db.session.commit()
         response = self.client.get("/revistas/titulo-regressao")
         self.assertEqual(response.status_code, 200)
+        from bs4 import BeautifulSoup
+        doc = BeautifulSoup(response.get_data(as_text=True), 'html.parser')
+        self.assertEqual([node.get_text(strip=True) for node in doc.select("h1")], ["Título do artigo"])
+        self.assertEqual(doc.select_one(".journal-name").get_text(strip=True), "Revista editorial")
+        self.assertEqual(doc.select_one('meta[property="og:title"]')["content"], "Título do artigo")
+        self.assertEqual(doc.select_one('meta[name="twitter:title"]')["content"], "Título do artigo")
         self.assertIn('id="journal-article-title">Título do artigo</h1>'.encode(), response.data)
         self.assertIn("<h2>Introdução</h2>".encode(), response.data)
         self.assertNotIn(b"heading.remove()", response.data)

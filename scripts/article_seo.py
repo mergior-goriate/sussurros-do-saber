@@ -41,6 +41,9 @@ def write_new(path, value):
         json.dump(value, stream, ensure_ascii=False, indent=2, default=serial)
         stream.flush()
         os.fsync(stream.fileno())
+    # Windows supports flushing the file, but not opening a directory with O_DIRECTORY.
+    if os.name == 'nt':
+        return
     directory = os.open(Path(path).resolve().parent, os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.fsync(directory)

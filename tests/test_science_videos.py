@@ -85,8 +85,13 @@ class ScienceVideoTests(unittest.TestCase):
 
     @staticmethod
     def remove_article(article_id):
+        from governance_models import ArticleRevision, ArticleWorkflow
+
         db.session.rollback()
         db.session.query(ScienceVideo).filter_by(article_id=article_id).delete()
+        # SQLite fixtures can reuse IDs without enforcing database cascades.
+        db.session.query(ArticleRevision).filter_by(article_id=article_id).delete()
+        db.session.query(ArticleWorkflow).filter_by(article_id=article_id).delete()
         db.session.query(Article).filter_by(id=article_id).delete()
         db.session.commit()
 

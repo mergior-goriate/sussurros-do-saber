@@ -582,6 +582,20 @@ class InternationalizationTests(unittest.TestCase):
         original=self.client.get('/recursos')
         self.assertIn('Calculadora descritiva',original.text)
 
+    def test_public_form_feedback_uses_page_language_without_a_cookie(self):
+        headers = {'X-SDS-Language': 'en'}
+        response = self.client.post('/api/contacto', json={}, headers=headers)
+        self.assertEqual(response.json['message'], 'Complete all fields correctly.')
+        for ready in (True, False):
+            with patch('newsletter_service.smtp_ready', return_value=ready):
+                response = self.client.post('/api/newsletter', json={'email': 'locale@example.org'}, headers=headers)
+                self.assertEqual(response.headers['Content-Language'], 'en')
+                self.assertTrue(response.json['message'].startswith('Subscription confirmed.'))
+                self.assertEqual('Email delivery' in response.json['message'], not ready)
+        self.client.set_cookie('sds_language', 'en')
+        response = self.client.post('/api/contacto', json={}, headers={'X-SDS-Language':'pt-MZ'})
+        self.assertEqual(response.json['message'], 'Preencha correctamente todos os campos.')
+
     def test_cookie_locale_does_not_redirect_admin_api_or_modify_post_payloads(self):
         self.client.get('/idioma/en',query_string={'next':'/'})
         self.assertEqual(self.client.get('/admin/internacionalizacao/').status_code,200)

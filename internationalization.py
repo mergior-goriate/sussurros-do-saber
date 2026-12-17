@@ -352,6 +352,11 @@ def install(app):
             g.pop(key, None)
         if selected is None and not request.path.startswith('/admin') and (request.path.startswith('/api/') or request.method!='GET') and request.cookies.get('sds_language')=='en':
             g.language='en'
+        # A direct link to an English page need not set a language cookie.
+        if endpoint in {'newsletter', 'submit_contact'} and request.method == 'POST':
+            page_language = request.headers.get('X-SDS-Language')
+            if page_language in {'pt-MZ', 'pt', 'en'}:
+                g.language = 'en' if page_language == 'en' else 'pt'
 
     @app.url_defaults
     def localize_url(endpoint,values):

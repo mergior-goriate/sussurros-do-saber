@@ -80,7 +80,7 @@
     <form id="newsletterForm" aria-label="{{ ui('Boletim científico') }}">
       <label for="newsletter-email" class="news-page-newsletter-field">
         <span class="sn-visually-hidden">{{ ui('Endereço de e-mail') }}</span>
-        <input id="newsletter-email" name="email" type="email" autocomplete="email" inputmode="email" required
+        <input id="newsletter-email" name="email" type="email" maxlength="180" autocomplete="email" inputmode="email" required
                placeholder="{{ ui('Endereço de e-mail') }}" aria-describedby="newsletterMessage">
       </label>
       <button type="submit">{{ ui('Subscrever') }} <span aria-hidden="true">→</span></button>

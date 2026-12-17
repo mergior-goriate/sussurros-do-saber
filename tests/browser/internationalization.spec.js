@@ -44,6 +44,15 @@ test('translation administration is private and exposes the queue and interface 
  await expect(page.getByRole('heading',{name:'Interface e páginas institucionais',exact:true})).toBeVisible();
 });
 
+test('glossary search accepts unaccented text and reports empty results',async({page})=>{
+ await page.goto('/recursos');
+ await page.locator('#glossarySearch').fill('  hipotese ');
+ await expect(page.locator('#glossaryList strong')).toHaveText(['Hipótese']);
+ await page.locator('#glossarySearch').fill('xyz999');
+ await expect(page.locator('#glossaryList')).toHaveText('Nenhum conceito encontrado.');
+ await page.locator('#glossarySearch').clear();
+ await expect(page.locator('#glossaryList strong')).toHaveCount(6);
+});
 test('manual English choice covers public navigation, tools and author sign-in',async({page})=>{
  await page.goto('/sobre');
  await page.locator('.language-selector').getByRole('link',{name:'EN',exact:true}).click();
@@ -57,6 +66,13 @@ test('manual English choice covers public navigation, tools and author sign-in',
  await page.locator('#calculateStats').click();
  await expect(page.locator('#statsResult')).toContainText('Mean');
  await expect(page.locator('#statsResult')).toContainText('Median');
+ await expect(page.locator('#statsResult strong')).toHaveText(['3','2.00','2','2']);
+ await page.locator('#dataValues').fill('-3, 2, 7, 8');
+ await page.locator('#calculateStats').click();
+ await expect(page.locator('#statsResult strong')).toHaveText(['4','3.50','4.5','11']);
+ await page.locator('#dataValues').fill('3, invalid, 7');
+ await page.locator('#calculateStats').click();
+ await expect(page.locator('#statsResult')).toHaveText('Enter valid values.');
  await page.goto('/contacto');
  await expect(page.getByRole('button',{name:'Send message',exact:true})).toBeVisible();
  await page.goto('/submissoes/entrar');

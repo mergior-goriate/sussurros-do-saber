@@ -35,11 +35,11 @@ def process_one():
     if not executable:
         raise GenerationError('FFmpeg não está instalado no trabalhador audiovisual.')
     # Process one video per invocation, with one FFmpeg thread and a shared filesystem lock.
-    import fcntl
+    from worker_lock import lock_generation
     lock=(asset_root()/'video-worker.lock').open('a')
     try:
         try:
-            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            lock_generation(lock)
         except BlockingIOError:
             return False
         for old in DisseminationVideo.query.filter(DisseminationVideo.state=='processing',DisseminationVideo.started_at<utcnow()-timedelta(minutes=30)):

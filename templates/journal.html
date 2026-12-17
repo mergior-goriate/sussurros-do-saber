@@ -1,6 +1,8 @@
 {% extends 'base.html' %}
 {% from 'partials/social_icons.html' import bluesky_icon, reddit_icon %}
-{% block title %}{{ journal.title }} — Sussurros do Saber{% endblock %}
+{% block title %}{{ article_title }}{% if article_title != journal.title %} — {{ journal.title }}{% endif %} — Sussurros do Saber{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ article_title }}{% endblock %}
 {% block meta_description %}{{ journal.description }}{% endblock %}
 {% block canonical %}{{ site_url }}{{ url_for('journal_detail', slug=journal.slug) }}{% endblock %}
 {% block head_extra %}{% if scientific_eligible %}<link rel="stylesheet" href="{{ url_for('static',filename='css/scientific-metrics.css') }}">{% endif %}<link rel="stylesheet" href="{{ url_for('static',filename='css/journal-mobile.css') }}">{% endblock %}
@@ -8,7 +10,7 @@
 <article data-reader-journal="{{ journal.slug }}" class="journal-page max-w-6xl mx-auto px-4 py-14">
 <header class="journal-hero{% if journal.cover_image %} journal-hero-has-cover{% endif %} grid md:grid-cols-[300px_1fr] gap-10 items-start">
 {% if journal.cover_image %}<img class="journal-cover w-full rounded-2xl shadow-xl" src="{{ journal.cover_image|image_variant(480) }}" srcset="{{ journal.cover_image|image_srcset([320, 480, 800]) }}" sizes="(max-width: 479px) 96px, (max-width: 767px) 140px, 300px" width="480" height="640" decoding="async" alt="{{ journal.cover_alt or ('Capa de ' ~ journal.title) }}">{% endif %}
-<div class="journal-hero-copy"><div class="journal-kicker"><span class="eyebrow">{{ journal.field }}</span><span class="journal-open-badge">Acesso aberto</span></div><h1 class="font-serif text-5xl mt-3">{{ journal.title }}</h1><p class="journal-description text-xl opacity-70 mt-5">{{ journal.description }}</p>
+<div class="journal-hero-copy"><div class="journal-kicker"><span class="eyebrow">{{ journal.field }}</span><span class="journal-open-badge">Acesso aberto</span></div><p class="journal-name font-serif text-5xl mt-3">{{ journal.title }}</p><p class="journal-description text-xl opacity-70 mt-5">{{ journal.description }}</p>
 <dl class="journal-stats grid sm:grid-cols-3 gap-4 mt-8"><div><dt>ISSN</dt><dd>{{ journal.issn or 'Em atribuição' }}</dd></div><div><dt>Periodicidade</dt><dd>{{ journal.frequency or 'A definir' }}</dd></div><div><dt>Edição prevista</dt><dd>{{ journal.current_issue or 'A anunciar' }} · Em preparação</dd></div></dl>
 <div class="journal-actions mt-8 flex gap-3 flex-wrap"><a class="primary-btn" href="/contacto?assunto={{ journal.abbreviation|urlencode }}">Submeter proposta</a><a class="secondary-btn" href="{{ url_for('journals') }}">Voltar ao catálogo</a></div></div>
 </header>
@@ -23,7 +25,7 @@
       <a href="https://api.whatsapp.com/send?text={{ public_url|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
       <a href="https://bsky.app/intent/compose?text={{ (article_title ~ ' ' ~ public_url)|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="Bluesky">{{ bluesky_icon() }}</a>
       <a href="https://www.reddit.com/submit?url={{ public_url|urlencode }}&title={{ article_title|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="Reddit">{{ reddit_icon() }}</a>
-      <a href="mailto:?subject={{ journal.title|urlencode }}&body={{ public_url|urlencode }}" aria-label="E-mail"><i class="fa-solid fa-envelope"></i></a>
+      <a href="mailto:?subject={{ article_title|urlencode }}&body={{ public_url|urlencode }}" aria-label="E-mail"><i class="fa-solid fa-envelope"></i></a>
     </div>
   </div>
   <h1 id="journal-article-title">{{ article_title }}</h1>

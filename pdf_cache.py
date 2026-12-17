@@ -1,5 +1,4 @@
-"""Bounded private PDF cache and a cross-worker generation slot (Linux)."""
-import fcntl
+"""Bounded private PDF cache and a cross-worker generation slot."""
 import hashlib
 import json
 import os
@@ -9,6 +8,7 @@ import secrets
 import tempfile
 import time
 from flask import Response, current_app
+from worker_lock import lock_generation
 
 MAX_PDF_BYTES = 16 * 1024 * 1024
 CACHE_BYTES = 64 * 1024 * 1024
@@ -44,7 +44,7 @@ def cached_pdf_response(journal, build):
         descriptor = os.open(root / "generation.lock", os.O_CREAT | os.O_RDWR, 0o600)
         with os.fdopen(descriptor, "wb") as slot:
             try:
-                fcntl.flock(slot, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                lock_generation(slot)
             except BlockingIOError:
                 return Response("Há um PDF em preparação. Tente novamente dentro de alguns instantes.",
                                 status=503, headers={"Retry-After": "5", "Cache-Control": "no-store"})
@@ -60,14 +60,14 @@ def cached_pdf_response(journal, build):
                     if time.time() - item.stat().st_mtime >= CACHE_TTL or total + len(pdf) > CACHE_BYTES:
                         total -= item.stat().st_size
                         item.unlink(missing_ok=True)
-                with tempfile.NamedTemporaryFile(dir=root, delete=False) as output:
-                    temporary = Path(output.name)
-                    try:
+                output = tempfile.NamedTemporaryFile(dir=root, delete=False)
+                temporary = Path(output.name)
+                try:
+                    with output:
                         output.write(pdf)
-                        output.flush()
-                        os.replace(temporary, path)
-                    finally:
-                        temporary.unlink(missing_ok=True)
+                    os.replace(temporary, path)
+                finally:
+                    temporary.unlink(missing_ok=True)
     filename = re.sub(r"[^a-zA-Z0-9._-]+", "-", journal.slug).strip("-") + ".pdf"
     return Response(pdf, mimetype="application/pdf", headers={
         "Content-Disposition": f'attachment; filename="{filename}"',
