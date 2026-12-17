@@ -58,8 +58,8 @@ body.admin-shell.admin-dark {
   .admin-shell.admin-sidebar-collapsed .admin-sidebar :is(nav a,form button) {padding:8px;min-width:0}
 }
 .admin-shell .admin-main>.admin-utilities {
-  display:flex;align-items:center;gap:10px;min-height:70px;
-  margin:0 calc(-1 * var(--gutter)) 26px; padding:10px var(--gutter);
+  display:flex;align-items:center;gap:10px;min-height:61px;
+  margin:0 calc(-1 * var(--gutter)) 26px; padding:8px var(--gutter);
   background:var(--surface);border-bottom:1px solid var(--line);
 }
 .admin-shell .admin-utilities :is(.admin-theme-toggle,summary) {
@@ -115,7 +115,8 @@ body.admin-shell.admin-dark {
 .admin-shell .admin-header>div>span:first-child {
   font-size:11px;letter-spacing:.13em;font-weight:700;color:var(--accent);
 }
-.admin-shell :is(.admin-header h1,.admin-main>h1) {
+.admin-shell .journal-editor-header h1 {font-family:var(--sans)}
+.admin-shell :is(.admin-header:not(.journal-editor-header) h1,.admin-main>h1) {
   font:720 clamp(25px,2.35vw,34px)/1.2 var(--sans);letter-spacing:-.035em;overflow-wrap:anywhere;
 }
 .admin-shell .admin-header h1 {margin:4px 0 0}
