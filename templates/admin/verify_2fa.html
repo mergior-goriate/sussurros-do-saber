@@ -7,8 +7,9 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Verificação em dois fatores — Administração</title>
   <link rel="stylesheet" href="{{ url_for('static',filename='css/admin.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-access.css') }}">
 </head>
-<body class="login-page">
+<body class="login-page admin-verify">
   <form method="post" class="login-card">
     <img src="{{ url_for('static',filename='img/logo-sussurros-azul-dourado.png') }}" alt="Sussurros do Saber">
     <span class="security-step">Segunda etapa</span>
@@ -18,7 +19,7 @@
       {% for category,message in messages %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
     {% endwith %}
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Código<input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="14" autofocus placeholder="000000"></label>
+    <label>Código<input name="code" required autocapitalize="none" spellcheck="false" autocomplete="one-time-code" maxlength="14" autofocus placeholder="000000"></label>
     <button class="admin-primary">Verificar e entrar</button>
     <a href="{{ url_for('admin.login') }}">← Recomeçar o acesso</a>
   </form>

@@ -64,7 +64,7 @@ for(const width of [320,1440]){
     await page.goto('/admin/fluxo-artigos/'+article.article_id);
     await page.getByRole('button',{name:'Submeter para revisão',exact:true}).click();
     await page.goto('/admin');
-    const review=page.locator('.admin-list .status.review').first();
+    const review=page.locator('.overview-recent .status.review').first();
     await expect(review).toBeVisible();
     expect(await contrast(review)).toBeGreaterThanOrEqual(4.5);
     await page.screenshot({path:`/tmp/dark-panel-previews/dashboard-dark-${width}.png`,fullPage:true,animations:'disabled'});
