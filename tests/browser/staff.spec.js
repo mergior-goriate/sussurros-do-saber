@@ -10,6 +10,46 @@ async function adminLogin(page) {
     url: 'http://127.0.0.1:5000', httpOnly: true, sameSite: 'Lax' }]);
 }
 
+test('menu search follows the sidebar and supports keyboard navigation', async ({ page }) => {
+  await adminLogin(page);
+  await page.goto('/admin');
+  const dialog = page.getByRole('dialog', { name: 'Ir para uma secção' });
+  const search = dialog.getByRole('searchbox');
+  const links = page.locator('#admin-sidebar nav a');
+  const urls = items => items.map(link => link.href);
+  await page.keyboard.press('Control+k');
+  await expect(search).toBeFocused();
+  expect(await dialog.getByRole('link').evaluateAll(urls)).toEqual(await links.evaluateAll(urls));
+  await search.fill('sem-resultado-1234');
+  await expect(dialog.getByRole('status')).toBeVisible();
+  await search.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press('Control+k');
+  await expect(search).toHaveValue('');
+  await search.fill('funcoes');
+  await search.press('ArrowDown');
+  await expect(dialog.getByRole('link', { name: 'Funções e permissões' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: /Pesquisar no menu/ }).click();
+  await search.fill('artigos');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/\/admin\/artigos$/);
+  await expect(page.locator('#admin-sidebar nav [aria-current="page"]')).toHaveText('Artigos');
+});
+
+test('overview shortcuts filter articles and preserve actions on phones', async ({ page }) => {
+  await adminLogin(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/admin');
+  await page.getByRole('link', { name: /^Rascunhos/ }).first().click();
+  await expect(page.locator('select[name=status]')).toHaveValue('draft');
+  await expect(page.locator('.article-list-page')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(await page.locator('td.actions').evaluateAll(cells =>
+    cells.every(cell => cell.getBoundingClientRect().right <= innerWidth))).toBeTruthy();
+});
+
 test('staff management pages render at desktop and mobile widths', async ({ page }) => {
   const expectedPermissions = JSON.parse(execFileSync('python', ['-c',
     'import json; from governance import PERMISSIONS; print(json.dumps(sorted(PERMISSIONS)))'

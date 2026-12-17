@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="{{ url_for('static',filename='css/login-brand.css',v='20261101') }}">
   {% if turnstile_site_key %}<script nonce="{{ csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
   <link rel="stylesheet" href="{{ url_for('static',filename='css/admin-login-layout.css',v='20261102-logo-branco') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-access.css') }}">
 </head>
 <body class="login-page login-modern">
   <main class="login-shell">

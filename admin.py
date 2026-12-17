@@ -553,7 +553,15 @@ def dashboard():
     account=db.session.get(AdminUser,session.get('admin_id')) if session.get('admin_id') else None
     if not session.get('admin_superuser') and (current_member() or (account and account.governance_managed)):
         return redirect(url_for('staff.workspace'))
-    return render_template("admin/dashboard.html", article_count=Article.query.count(), draft_count=Article.query.filter_by(status="draft").count(), scheduled_count=Article.query.filter_by(status="scheduled").count(), contact_count=ContactMessage.query.filter_by(read=False).count(), subscriber_count=Subscriber.query.filter_by(active=True).count(), recent_articles=Article.query.order_by(Article.updated_at.desc()).limit(6).all())
+    from governance import ARTICLE_STAGES
+    counts = dict(db.session.query(Article.status, db.func.count(Article.id)).group_by(Article.status).all())
+    return render_template(
+        "admin/dashboard.html",
+        article_count=sum(counts.values()), counts=counts, article_stages=ARTICLE_STAGES,
+        contact_count=ContactMessage.query.filter_by(read=False).count(),
+        subscriber_count=Subscriber.query.filter_by(active=True).count(),
+        recent_articles=Article.query.order_by(Article.updated_at.desc(), Article.id.desc()).limit(6).all(),
+    )
 
 
 @admin_bp.route("/administradores", methods=["GET", "POST"])
