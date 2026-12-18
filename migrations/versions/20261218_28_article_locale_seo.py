@@ -17,6 +17,9 @@ def upgrade():
         op.add_column("article", sa.Column("image_alt", sa.String(300), nullable=False, server_default=""))
     if "image_alt_en" not in columns:
         op.add_column("article", sa.Column("image_alt_en", sa.String(300), nullable=False, server_default=""))
+    journal_columns = {column["name"] for column in sa.inspect(connection).get_columns("journal")}
+    if "cover_alt_en" not in journal_columns:
+        op.add_column("journal", sa.Column("cover_alt_en", sa.String(300), nullable=False, server_default=""))
     indexes = {index["name"] for index in sa.inspect(connection).get_indexes("article")}
     if "ix_article_slug_en" not in indexes:
         op.create_index("ix_article_slug_en", "article", ["slug_en"], unique=True)
@@ -27,8 +30,11 @@ def downgrade():
     indexes = {index["name"] for index in sa.inspect(connection).get_indexes("article")}
     if "ix_article_slug_en" in indexes:
         op.drop_index("ix_article_slug_en", table_name="article")
+    journal_columns = {column["name"] for column in sa.inspect(connection).get_columns("journal")}
+    if "cover_alt_en" in journal_columns:
+        op.drop_column("journal", "cover_alt_en")
     columns = {column["name"] for column in sa.inspect(connection).get_columns("article")}
-    # Downgrade removes only the three fields introduced by this revision.
+    # Downgrade removes only the fields introduced by this revision.
     # Export slug_en and ALT values before downgrading if they have been populated.
     for name in ("image_alt_en", "image_alt", "slug_en"):
         if name in columns:
