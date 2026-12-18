@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import test_platform
 from app import app, SITE_URL
-from models import db, Article, Author, Category
+from models import db, Article, ArticleSlugAlias, Author, Category
 from translation_models import ContentTranslation, TranslationVersion
 from translation_service import source, digest
 
@@ -61,6 +61,7 @@ class ArticleLocaleURLTests(unittest.TestCase):
 
     def tearDown(self):
         with app.app_context():
+            ArticleSlugAlias.query.filter_by(article_id=self.article_id).delete()
             TranslationVersion.query.filter_by(translation_id=self.translation_id).delete()
             ContentTranslation.query.filter_by(id=self.translation_id).delete()
             Article.query.filter_by(id=self.article_id).delete()
@@ -81,6 +82,22 @@ class ArticleLocaleURLTests(unittest.TestCase):
     def test_language_switch_keeps_the_same_article(self):
         response = self.client.get("/idioma/pt?next=/en/articles/" + self.en_slug)
         self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/artigo/" + self.pt_slug)
+
+    def test_changed_english_slug_keeps_a_permanent_alias(self):
+        with app.app_context():
+            db.session.add(ArticleSlugAlias(article_id=self.article_id, language="en", slug="previous-english-slug"))
+            db.session.commit()
+        response = self.client.get("/en/articles/previous-english-slug")
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response.headers["Location"], "/en/articles/" + self.en_slug)
+
+    def test_changed_portuguese_slug_keeps_a_permanent_alias(self):
+        with app.app_context():
+            db.session.add(ArticleSlugAlias(article_id=self.article_id, language="pt", slug="previous-portuguese-slug"))
+            db.session.commit()
+        response = self.client.get("/artigo/previous-portuguese-slug")
+        self.assertEqual(response.status_code, 301)
         self.assertEqual(response.headers["Location"], "/artigo/" + self.pt_slug)
 
     def test_published_english_url_has_localized_canonical_and_hreflang(self):
