@@ -846,9 +846,10 @@ def article(slug):
     selected = Article.public_query().filter_by(slug=slug).first()
     if not selected:
         from models import ArticleSlugAlias
-        alias = ArticleSlugAlias.query.filter_by(
-            language="en" if getattr(g, "language", "pt") == "en" else "pt",
-            slug=slug,
+        requested_language = getattr(g, "language", "pt")
+        alias = ArticleSlugAlias.query.filter(
+            ArticleSlugAlias.slug == slug,
+            ArticleSlugAlias.language.in_(("en", "pt") if requested_language == "en" else ("pt",)),
         ).first()
         if alias:
             aliased_article = Article.public_query().filter_by(id=alias.article_id).first()
@@ -856,9 +857,9 @@ def article(slug):
                 if getattr(g, "language", "pt") == "en":
                     from translation_service import published as published_translation
                     if aliased_article.slug_en and published_translation("article", aliased_article.id)[1]:
-                        return redirect(url_for("english_article", slug=aliased_article.slug_en), code=301)
+                        return redirect(url_for("english_article", slug=aliased_article.slug_en) + (("?" + request.query_string.decode()) if request.query_string else ""), code=301)
                     return render_template("404.html"), 404
-                return redirect(url_for("article", slug=aliased_article.slug), code=301)
+                return redirect(url_for("article", slug=aliased_article.slug) + (("?" + request.query_string.decode()) if request.query_string else ""), code=301)
     if getattr(g, "language", "pt") == "en" and selected and selected.slug_en and not getattr(g, "resolving_english_article", False):
         query = ("?" + request.query_string.decode()) if request.query_string else ""
         return redirect(url_for("english_article", slug=selected.slug_en) + query, code=301)
@@ -912,7 +913,7 @@ def english_article(slug):
             if aliased_article and aliased_article.slug_en:
                 from translation_service import published as published_translation
                 if published_translation("article", aliased_article.id)[1]:
-                    return redirect(url_for("english_article", slug=aliased_article.slug_en), code=301)
+                    return redirect(url_for("english_article", slug=aliased_article.slug_en) + (("?" + request.query_string.decode()) if request.query_string else ""), code=301)
         return render_template("404.html"), 404
     from translation_service import published as published_translation
     if not published_translation("article", selected.id)[1]:
