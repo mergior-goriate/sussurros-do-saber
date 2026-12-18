@@ -502,16 +502,17 @@ def install(app):
         parameters=listing_parameters()
         canonical_path=request.path + ('?' + urlencode(parameters) if parameters else '')
         equivalents={}
-        if endpoint in allowed and interface_ready():
+        if (endpoint in allowed or endpoint == 'english_article') and interface_ready():
             equivalents = {locale: path for locale in ('pt', 'en')
                            if (path := equivalent(endpoint, args, locale))}
             if parameters:
                 equivalents={locale:path+'?'+urlencode(parameters) for locale,path in equivalents.items()}
-            if endpoint in {'article', 'journal_detail'}:
+            if endpoint in {'article', 'journal_detail', 'english_article'}:
                 from models import Journal
-                kind = 'article' if endpoint == 'article' else 'journal'
+                kind = 'article' if endpoint in {'article', 'english_article'} else 'journal'
                 model = Article if kind == 'article' else Journal
-                obj = model.query.filter_by(slug=args.get('slug')).first()
+                lookup = {'slug_en': args.get('slug')} if endpoint == 'english_article' else {'slug': args.get('slug')}
+                obj = model.query.filter_by(**lookup).first()
                 if not content_page_ready(kind, obj):
                     equivalents.pop('en', None)
         original=None
