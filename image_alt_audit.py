@@ -10,6 +10,7 @@ import sys
 import click
 
 from models import Article, Journal
+from translation_models import ContentTranslation, TranslationVersion
 
 MARKDOWN_IMAGE = re.compile(r"!\[([^\]]*)\]\((https?://[^\s)]+|/[^\s)]+)(?:\s+[^)]*)?\)")
 HTML_IMAGE = re.compile(r"<img\b([^>]*)>", re.I | re.S)
@@ -36,60 +37,82 @@ def _issue(record, language, location, alt, image_url):
 
 
 def audit():
-    rows = []
+    issues = []
+    candidates = []
+
+    def inspect_image(record, language, location, alt, image_url, cover=False):
+        value = (alt or "").strip()
+        candidates.append((record, language, location, value, image_url))
+        if not value:
+            issues.append(dict(record=record, language=language, location=location,
+                               issue="missing-cover-alt" if cover else "empty-alt-review",
+                               alt="", image=image_url))
+        elif len(value) > 300:
+            issues.append(dict(record=record, language=language, location=location,
+                               issue="alt-too-long", alt=value, image=image_url))
+        elif GENERIC.fullmatch(value):
+            issues.append(dict(record=record, language=language, location=location,
+                               issue="generic-alt", alt=value, image=image_url))
+
     for article in Article.query.order_by(Article.id):
         record = f"article:{article.id}:{article.slug}"
+        translation = ContentTranslation.query.filter_by(
+            kind="article", source_id=article.id, language="en"
+        ).filter(ContentTranslation.published_version.isnot(None)).first()
         if article.image:
-            if not (article.image_alt or "").strip():
-                rows.append(dict(record=record, language="pt", location="cover",
-                                 issue="missing-cover-alt", alt="", image=article.image))
-            else:
-                issue = _issue(record, "pt", "cover", article.image_alt, article.image)
-                if issue:
-                    rows.append(issue)
-            if article.slug_en and article.image_alt_en:
-                issue = _issue(record, "en", "cover", article.image_alt_en, article.image)
-                if issue:
-                    rows.append(issue)
-            elif article.slug_en:
-                rows.append(dict(record=record, language="en", location="cover",
-                                 issue="missing-cover-alt", alt="", image=article.image))
-        body = article.body or ""
-        for number, match in enumerate(MARKDOWN_IMAGE.finditer(body), 1):
-            issue = _issue(record, "source", f"body-image:{number}", match.group(1), match.group(2))
-            if issue:
-                rows.append(issue)
-        for number, match in enumerate(HTML_IMAGE.finditer(body), 1):
+            inspect_image(record, "pt", "cover", article.image_alt, article.image, cover=True)
+            if translation:
+                inspect_image(record, "en", "cover", article.image_alt_en, article.image, cover=True)
+        for number, match in enumerate(MARKDOWN_IMAGE.finditer(article.body or ""), 1):
+            inspect_image(record, "pt", f"body-image:{number}", match.group(1), match.group(2))
+        for number, match in enumerate(HTML_IMAGE.finditer(article.body or ""), 1):
             alt_match = HTML_ALT.search(match.group(1))
-            alt = alt_match.group(2) if alt_match else None
-            issue = _issue(record, "source", f"body-html-image:{number}", alt, "")
-            if issue:
-                issue["issue"] = "missing-alt" if alt is None else issue["issue"]
-                rows.append(issue)
+            inspect_image(record, "pt", f"body-html-image:{number}",
+                          alt_match.group(2) if alt_match else None, "")
+        if translation:
+            translated = TranslationVersion.query.filter_by(
+                translation_id=translation.id, number=translation.published_version
+            ).first()
+            translated_body = (translated.content or {}).get("body", "") if translated else ""
+            for number, match in enumerate(MARKDOWN_IMAGE.finditer(translated_body), 1):
+                inspect_image(record, "en", f"body-image:{number}", match.group(1), match.group(2))
+            for number, match in enumerate(HTML_IMAGE.finditer(translated_body), 1):
+                alt_match = HTML_ALT.search(match.group(1))
+                inspect_image(record, "en", f"body-html-image:{number}",
+                              alt_match.group(2) if alt_match else None, "")
+
     for journal in Journal.query.order_by(Journal.id):
-        if journal.cover_image:
-            if not (journal.cover_alt or "").strip():
-                rows.append(dict(record=f"journal:{journal.id}:{journal.slug}", language="pt",
-                                 location="cover", issue="missing-cover-alt", alt="",
-                                 image=journal.cover_image))
+        if not journal.cover_image:
+            continue
+        record = f"journal:{journal.id}:{journal.slug}"
+        inspect_image(record, "pt", "cover", journal.cover_alt, journal.cover_image, cover=True)
+        translation = ContentTranslation.query.filter_by(
+            kind="journal", source_id=journal.id, language="en"
+        ).filter(ContentTranslation.published_version.isnot(None)).first()
+        if translation:
+            inspect_image(record, "en", "cover", journal.cover_alt_en, journal.cover_image, cover=True)
+
+    grouped = {}
+    for record, language, location, alt, image_url in candidates:
+        if alt:
+            grouped.setdefault((language, alt.casefold()), []).append(
+                (record, location, alt, image_url)
+            )
+    existing = {(row["record"], row["language"], row["location"]) for row in issues}
+    for (language, _), matches in grouped.items():
+        if len(matches) < 2:
+            continue
+        for record, location, alt, image_url in matches:
+            key = (record, language, location)
+            if key not in existing:
+                issues.append(dict(record=record, language=language, location=location,
+                                   issue="duplicate-alt", alt=alt, image=image_url))
             else:
-                issue = _issue(f"journal:{journal.id}:{journal.slug}", "pt",
-                               "cover", journal.cover_alt, journal.cover_image)
-                if issue:
-                    rows.append(issue)
-    seen = {}
-    for row in rows:
-        value = (row.get("language"), (row.get("alt") or "").strip().casefold())
-        if value[1]:
-            seen.setdefault(value, []).append(row)
-    for (language, alt), matches in seen.items():
-        if len(matches) > 1:
-            for row in matches:
-                row["duplicate_count"] = len(matches)
-                if row["issue"] == "empty-alt-review":
-                    continue
-                row["issue"] = "duplicate-alt"
-    return rows
+                for row in issues:
+                    if (row["record"], row["language"], row["location"]) == key:
+                        row["issue"] = "duplicate-alt"
+                        row["duplicate_count"] = len(matches)
+    return issues
 
 
 def register(app):
