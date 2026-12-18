@@ -3,14 +3,13 @@
 Run with: flask audit-image-alt [--format json|csv]
 The report identifies metadata issues; visual correspondence still requires human review.
 """
-import argparse
 import csv
 import json
 import re
 import sys
+import click
 
 from models import Article, Journal
-from translation_models import ContentTranslation, TranslationVersion
 
 MARKDOWN_IMAGE = re.compile(r"!\[([^\]]*)\]\((https?://[^\s)]+|/[^\s)]+)(?:\s+[^)]*)?\)")
 HTML_IMAGE = re.compile(r"<img\b([^>]*)>", re.I | re.S)
@@ -95,19 +94,14 @@ def audit():
 
 def register(app):
     @app.cli.command("audit-image-alt")
-    def audit_image_alt():
+    @click.option("--format", "output_format", type=click.Choice(("json", "csv")), default="json")
+    def audit_image_alt(output_format):
         """Export a read-only report of image ALT metadata issues."""
-        parser = argparse.ArgumentParser(add_help=False)
-        parser.add_argument("--format", choices=("json", "csv"), default="json")
-        try:
-            options, _ = parser.parse_known_args(sys.argv[2:])
-            rows = audit()
-            if options.format == "csv":
-                fields = ("record", "language", "location", "issue", "alt", "image", "duplicate_count")
-                writer = csv.DictWriter(sys.stdout, fieldnames=fields, extrasaction="ignore")
-                writer.writeheader()
-                writer.writerows(rows)
-            else:
-                print(json.dumps(rows, ensure_ascii=False, indent=2))
-        except Exception as error:
-            raise app.cli.ClickException(str(error)) from error
+        rows = audit()
+        if output_format == "csv":
+            fields = ("record", "language", "location", "issue", "alt", "image", "duplicate_count")
+            writer = csv.DictWriter(sys.stdout, fieldnames=fields, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(rows)
+        else:
+            click.echo(json.dumps(rows, ensure_ascii=False, indent=2))
