@@ -19,6 +19,8 @@ class ArticleLocaleURLTests(unittest.TestCase):
                 self.category = Category(name="Biologia", slug="biologia-locale-test")
                 db.session.add(self.category)
                 db.session.flush()
+            self.author_id = self.author.id
+            self.category_id = self.category.id
             self.article = Article(
                 title="Bases genéticas do comportamento animal",
                 slug="bases-geneticas-comportamento-locale-test",
@@ -53,8 +55,6 @@ class ArticleLocaleURLTests(unittest.TestCase):
             ))
             db.session.commit()
             self.article_id = self.article.id
-            self.author_id = self.author.id
-            self.category_id = self.category.id
             self.pt_slug = self.article.slug
             self.en_slug = self.article.slug_en
             self.translation_id = self.translation.id
