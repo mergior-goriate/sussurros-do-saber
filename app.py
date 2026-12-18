@@ -847,10 +847,9 @@ def article(slug):
     if not selected:
         from models import ArticleSlugAlias
         requested_language = getattr(g, "language", "pt")
-        alias = ArticleSlugAlias.query.filter(
-            ArticleSlugAlias.slug == slug,
-            ArticleSlugAlias.language.in_(("en", "pt") if requested_language == "en" else ("pt",)),
-        ).first()
+        alias = ArticleSlugAlias.query.filter_by(language=requested_language, slug=slug).first()
+        if not alias and requested_language == "en":
+            alias = ArticleSlugAlias.query.filter_by(language="pt", slug=slug).first()
         if alias:
             aliased_article = Article.public_query().filter_by(id=alias.article_id).first()
             if aliased_article:
