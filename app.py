@@ -844,6 +844,9 @@ def comment_csrf_token():
 @app.get("/artigo/<slug>")
 def article(slug):
     selected = Article.public_query().filter_by(slug=slug).first()
+    if getattr(g, "language", "pt") == "en" and selected and selected.slug_en:
+        query = ("?" + request.query_string.decode()) if request.query_string else ""
+        return redirect(url_for("english_article", slug=selected.slug_en) + query, code=301)
     if not selected:
         legacy_match = re.fullmatch(r"artigo-(\d+)", slug)
         legacy = Article.public_query().filter_by(id=int(legacy_match.group(1))).first() if legacy_match else None
@@ -881,6 +884,18 @@ def article(slug):
         comment_csrf_token=comment_csrf_token(),
         article_video=science_video_for_article,
     )
+
+
+@app.get("/en/articles/<slug>")
+def english_article(slug):
+    selected = Article.public_query().filter_by(slug_en=slug).first()
+    if not selected:
+        return render_template("404.html"), 404
+    from translation_service import published as published_translation
+    if not published_translation("article", selected.id)[1]:
+        return render_template("404.html"), 404
+    # Reuse the established article renderer and its editorial safeguards.
+    return article(selected.slug)
 
 
 @app.post("/artigo/<slug>/comentarios")
@@ -1666,7 +1681,7 @@ def ensure_editorial_policy_columns():
 
 def ensure_article_columns():
     existing = {column["name"] for column in inspect(db.engine).get_columns("article")}
-    additions = {"cover_mode": "VARCHAR(24) DEFAULT 'auto' NOT NULL", "background": "VARCHAR(20) DEFAULT 'default' NOT NULL", "cover_video": "VARCHAR(1000) DEFAULT ''", "references": "TEXT DEFAULT '' NOT NULL", "keywords": "VARCHAR(500) DEFAULT ''", "doi": "VARCHAR(180) DEFAULT ''"}
+    additions = {"cover_mode": "VARCHAR(24) DEFAULT 'auto' NOT NULL", "background": "VARCHAR(20) DEFAULT 'default' NOT NULL", "cover_video": "VARCHAR(1000) DEFAULT ''", "references": "TEXT DEFAULT '' NOT NULL", "keywords": "VARCHAR(500) DEFAULT ''", "doi": "VARCHAR(180) DEFAULT ''", "slug_en": "VARCHAR(260)", "image_alt": "VARCHAR(300) DEFAULT '' NOT NULL", "image_alt_en": "VARCHAR(300) DEFAULT '' NOT NULL"}
     for name, definition in additions.items():
         if name not in existing:
             db.session.execute(text(f'ALTER TABLE article ADD COLUMN "{name}" {definition}'))
