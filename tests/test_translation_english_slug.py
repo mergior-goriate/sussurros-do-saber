@@ -71,11 +71,21 @@ class TranslationEnglishSlugTests(unittest.TestCase):
     def test_assignment_rejects_slug_owned_by_another_article(self):
         with app.app_context():
             article = db.session.get(Article, self.article_id)
-            article.slug_en = "existing-english-slug"
+            other = Article(
+                title="Outro artigo para teste",
+                slug="outro-artigo-slug-ingles",
+                slug_en="existing-english-slug",
+                summary="Resumo de teste suficientemente longo.",
+                body="Conteúdo científico de teste suficientemente longo para publicação.",
+                status="published", author_id=self.author.id, category_id=self.category.id,
+            )
+            db.session.add(other)
             db.session.commit()
             with self.assertRaises(GenerationError):
                 assign_english_slug(article, "existing-english-slug", "A different title")
             db.session.rollback()
+            db.session.delete(other)
+            db.session.commit()
 
 
 if __name__ == "__main__":
