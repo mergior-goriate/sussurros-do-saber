@@ -905,6 +905,8 @@ def article_form(article_id=None):
                     flash("Já existe um artigo com esse endereço em inglês.", "error")
                     return render_template("admin/article_form.html", article=article, authors=article_form_authors(article), categories=Category.query.order_by(Category.name).all())
                 article.slug_en = slug_en
+            else:
+                article.slug_en = None
             article.image_alt = request.form.get("image_alt", "").strip()
             article.image_alt_en = request.form.get("image_alt_en", "").strip()
             article.background = Article.normalize_background(request.form.get("background"))
