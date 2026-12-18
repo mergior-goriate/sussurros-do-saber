@@ -133,7 +133,7 @@ def suggested_english_slug(title, article_id=None):
 
 def assign_english_slug(article, requested_slug, translated_title):
     """Validate and persist the reviewed English slug, retaining old URLs as aliases."""
-    candidate = slugify(requested_slug or translated_title)
+    candidate = slugify(requested_slug) if requested_slug and requested_slug.strip() else suggested_english_slug(translated_title, article.id)
     if not candidate:
         raise GenerationError('Defina um título inglês válido para gerar o endereço do artigo.')
     duplicate = Article.query.filter(Article.slug_en == candidate, Article.id != article.id).first()
