@@ -25,7 +25,7 @@ class ArticleLocaleURLTests(unittest.TestCase):
                 slug_en="genetic-bases-animal-behaviour-locale-test",
                 summary="Resumo português suficientemente longo para os testes.",
                 body="Conteúdo científico de teste com extensão suficiente para publicação.",
-                status="published", author_id=self.author.id, category_id=self.category.id,
+                status="published", author_id=self.author_id, category_id=self.category_id,
                 image="https://example.org/cover.jpg",
                 image_alt="Animal observado no seu habitat natural.",
                 image_alt_en="Animal observed in its natural habitat.",
@@ -53,6 +53,8 @@ class ArticleLocaleURLTests(unittest.TestCase):
             ))
             db.session.commit()
             self.article_id = self.article.id
+            self.author_id = self.author.id
+            self.category_id = self.category.id
             self.pt_slug = self.article.slug
             self.en_slug = self.article.slug_en
             self.translation_id = self.translation.id
