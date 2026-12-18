@@ -1646,6 +1646,7 @@ def ensure_journal_columns():
         "contact_info": "TEXT DEFAULT ''",
         "cover_image": "VARCHAR(600) DEFAULT ''",
         "cover_alt": "VARCHAR(300) DEFAULT ''",
+        "cover_alt_en": "VARCHAR(300) DEFAULT ''",
         "published": "BOOLEAN DEFAULT TRUE NOT NULL",
         "created_at": "TIMESTAMP",
         "updated_at": "TIMESTAMP",
