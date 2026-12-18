@@ -17,6 +17,7 @@ Base: `main`
 - A mudança de idioma entre a rota inglesa e portuguesa conserva o artigo correspondente.
 - Slugs antigos em português e inglês são guardados em `ArticleSlugAlias` e redireccionados com 301 quando um editor altera manualmente um endereço.
 - Canonical, Open Graph URL, dados estruturados, hreflang HTML e sitemap usam o URL inglês localizado quando existe.
+- O RSS passa a incluir um item inglês separado com o URL canónico e idioma identificado, apenas para traduções publicadas e não desactualizadas.
 - O sitemap só anuncia uma alternativa inglesa quando existe tradução publicada e o artigo cumpre as regras de conteúdo internacional já existentes.
 - Links dos cartões de artigos e páginas de autor usam o novo URL inglês quando disponível.
 
@@ -48,6 +49,7 @@ Os downgrades removem os campos e a tabela de aliases introduzidos; os valores d
 - redireccionamento permanente da rota inglesa antiga;
 - mudança de idioma para o artigo português correspondente;
 - canonical e hreflang recíprocos;
+- item inglês no feed RSS;
 - unicidade do slug inglês na base de dados;
 - redireccionamento 301 de aliases antigos em português e inglês.
 
