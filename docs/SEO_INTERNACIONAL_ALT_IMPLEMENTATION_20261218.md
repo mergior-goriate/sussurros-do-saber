@@ -15,6 +15,7 @@ Base: `main`
 - O endereço português `/artigo/<slug-português>` mantém-se inalterado.
 - O editor permite definir, alterar e limpar manualmente o slug inglês. A validação de unicidade é feita na aplicação e na base de dados.
 - A mudança de idioma entre a rota inglesa e portuguesa conserva o artigo correspondente.
+- Slugs antigos em português e inglês são guardados em `ArticleSlugAlias` e redireccionados com 301 quando um editor altera manualmente um endereço.
 - Canonical, Open Graph URL, dados estruturados, hreflang HTML e sitemap usam o URL inglês localizado quando existe.
 - O sitemap só anuncia uma alternativa inglesa quando existe tradução publicada e o artigo cumpre as regras de conteúdo internacional já existentes.
 - Links dos cartões de artigos e páginas de autor usam o novo URL inglês quando disponível.
@@ -36,9 +37,9 @@ A auditoria é estática: não descarrega nem interpreta pixels das imagens. A c
 
 ### Migração
 
-A revisão Alembic `20261218_28` sucede a `20261209_27`. Acrescenta os três campos ao artigo, o ALT inglês à revista e o índice único de slug inglês. O mecanismo de compatibilidade `ensure_article_columns()` e `ensure_journal_columns()` também reconhece os novos campos.
+As revisões Alembic `20261218_28` e `20261218_29` sucedem a `20261209_27`. A primeira acrescenta os campos de slug e ALT e o índice único de slug inglês; a segunda cria a tabela de aliases históricos. O mecanismo de compatibilidade `ensure_article_columns()` e `ensure_journal_columns()` também reconhece os novos campos.
 
-O downgrade remove os campos introduzidos e, por isso, elimina os valores de slug/ALT que tenham sido preenchidos depois da migração. Exportar esses valores antes de um downgrade. A migração não altera os artigos, traduções, IDs ou slugs portugueses existentes.
+Os downgrades removem os campos e a tabela de aliases introduzidos; os valores de slug/ALT e os redireccionamentos históricos preenchidos depois das migrações serão perdidos. Exportar esses dados antes de um downgrade. As migrações não alteram os IDs dos artigos nem os slugs portugueses existentes.
 
 ## Testes acrescentados
 
@@ -47,7 +48,8 @@ O downgrade remove os campos introduzidos e, por isso, elimina os valores de slu
 - redireccionamento permanente da rota inglesa antiga;
 - mudança de idioma para o artigo português correspondente;
 - canonical e hreflang recíprocos;
-- unicidade do slug inglês na base de dados.
+- unicidade do slug inglês na base de dados;
+- redireccionamento 301 de aliases antigos em português e inglês.
 
 ## Validação ainda necessária
 
