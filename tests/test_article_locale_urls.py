@@ -117,7 +117,7 @@ class ArticleLocaleURLTests(unittest.TestCase):
                 slug="duplicate-pt-locale-test",
                 slug_en=self.en_slug,
                 summary="Resumo de teste suficientemente longo.",
-                status="draft", author_id=self.author.id, category_id=self.category.id,
+                status="draft", author_id=self.author_id, category_id=self.category_id,
             )
             db.session.add(duplicate)
             with self.assertRaises(IntegrityError):
