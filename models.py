@@ -128,7 +128,7 @@ class Journal(db.Model):
     contact_info = db.Column(db.Text, default="")
     cover_image = db.Column(db.String(600), default="")
     cover_alt = db.Column(db.String(300), default="")
-    cover_alt_en = db.Column(db.String(300), default="")
+    cover_alt_en = db.Column(db.String(300), default="", nullable=False)
     published = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow, nullable=False)
