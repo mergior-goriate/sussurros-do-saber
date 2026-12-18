@@ -11,18 +11,19 @@ from dissemination_ai import GenerationError
 class TranslationEnglishSlugTests(unittest.TestCase):
     def setUp(self):
         with app.app_context():
-            self.author = Author.query.first()
+            self.author_id = Author.query.first().id
             self.category = Category.query.filter_by(name="Biologia").first()
             if not self.category:
                 self.category = Category(name="Biologia", slug="translation-slug-test")
                 db.session.add(self.category)
                 db.session.flush()
+            self.category_id = self.category.id
             article = Article(
                 title="Artigo de teste para slug inglês",
                 slug="artigo-teste-slug-ingles",
                 summary="Resumo de teste suficientemente longo.",
                 body="Conteúdo científico de teste suficientemente longo para publicação.",
-                status="published", author_id=self.author.id, category_id=self.category.id,
+                status="published", author_id=self.author_id, category_id=self.category_id,
             )
             db.session.add(article)
             db.session.commit()
