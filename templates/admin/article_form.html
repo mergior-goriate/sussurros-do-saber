@@ -125,6 +125,8 @@
     {% if staff_can('article.edit') %}{% include 'admin/videos/article_fields.html' %}{% endif %}
     <label>Carregar imagem (JPG, PNG ou WebP; máximo 8 MB)<input id="imageFile" name="image_file" type="file" accept="image/jpeg,image/png,image/webp"></label>
     <label>Ou endereço externo da imagem de capa / reserva<input id="imageUrl" name="image" type="url" value="{{ request.form.get('image', article.image or '')|safe_image_url }}" placeholder="https://..."></label>
+    <label>Texto alternativo da capa (português)<input name="image_alt" maxlength="300" value="{{ request.form.get('image_alt', article.image_alt or '') }}" placeholder="Descreva o que está efectivamente visível na imagem"></label>
+    <label>Image alt text (English)<input name="image_alt_en" maxlength="300" value="{{ request.form.get('image_alt_en', article.image_alt_en or '') }}" placeholder="Describe the visible content of the image"></label>
     <div id="coverPreview" class="editor-cover-preview article-video-cover" data-fallback="{{ url_for('static',filename='img/image-fallback.svg') }}" data-cloud="{{ cover_cloud_name() }}"><img id="imagePreview" class="image-preview cover-poster" src="{{ request.form.get('image', article.image or '')|safe_image_url }}" alt="Pré-visualização da imagem" {% if not article.image %}hidden{% endif %}></div>
     </section>
   </section>
@@ -160,6 +162,7 @@
       <div class="slug-field"><span>/artigo/</span><input id="slugField" name="slug" value="{{ request.form.get('slug', article.slug or '') }}" placeholder="gerado-a-partir-do-titulo" maxlength="260" autocapitalize="none" autocomplete="off" spellcheck="false"></div>
       <small id="slugPreview" class="url-preview">URL: {{ site_url }}/artigo/{{ article.slug or 'gerado-a-partir-do-titulo' }}</small>
     </label>
+    <label>English address (published translation)<div class="slug-field"><span>/en/articles/</span><input name="slug_en" value="{{ request.form.get('slug_en', article.slug_en or '') }}" placeholder="genetic-bases-of-animal-behaviour" maxlength="260" autocapitalize="none" autocomplete="off" spellcheck="false"></div><small class="field-help">Only use this address when the English translation has been approved and published. Leave blank if no English version is available.</small></label>
     <label class="check"><input name="featured" type="checkbox" {% if (request.method=='POST' and request.form.get('featured')=='on') or (request.method!='POST' and article.featured) %}checked{% endif %}> Artigo em destaque</label></section>
   </aside>
 </form>
