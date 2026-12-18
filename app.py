@@ -1292,9 +1292,28 @@ def api_articles():
 @app.get("/feed.xml")
 def feed():
     articles = Article.public_card_query().order_by(Article.published_at.desc()).all()
-    items = "".join(f"<item><title>{escape(a.title)}</title><link>{SITE_URL}{url_for('article', slug=a.slug)}</link><guid isPermaLink=\"true\">{SITE_URL}{url_for('article', slug=a.slug)}</guid><pubDate>{format_datetime((a.published_at or a.created_at).replace(tzinfo=timezone.utc))}</pubDate><description>{escape(a.summary)}</description></item>" for a in articles)
+    items = []
+    from translation_service import published as published_translation, stale as translation_stale
+    for article_item in articles:
+        published_date = format_datetime((article_item.published_at or article_item.created_at).replace(tzinfo=timezone.utc))
+        pt_url = SITE_URL + url_for("article", slug=article_item.slug, _language=None)
+        items.append(
+            f"<item><title>{escape(article_item.title)}</title><link>{escape(pt_url)}</link>"
+            f"<guid isPermaLink=\"true\">{escape(pt_url)}</guid><pubDate>{published_date}</pubDate>"
+            f"<dc:language>pt-MZ</dc:language><description>{escape(article_item.summary)}</description></item>"
+        )
+        if article_item.slug_en:
+            translation, translated_version = published_translation("article", article_item.id)
+            if translated_version and not translation_stale(translation, translated_version):
+                translated = translated_version.content or {}
+                en_url = SITE_URL + url_for("english_article", slug=article_item.slug_en)
+                items.append(
+                    f"<item><title>{escape(translated.get('title', ''))}</title><link>{escape(en_url)}</link>"
+                    f"<guid isPermaLink=\"true\">{escape(en_url)}</guid><pubDate>{published_date}</pubDate>"
+                    f"<dc:language>en</dc:language><description>{escape(translated.get('summary', ''))}</description></item>"
+                )
     last_build = format_datetime(datetime.now(timezone.utc))
-    xml = f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Sussurros do Saber</title><link>{SITE_URL}/</link><description>Ciência que se compreende</description><language>pt-MZ</language><lastBuildDate>{last_build}</lastBuildDate>{items}</channel></rss>'
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sussurros do Saber</title><link>{SITE_URL}/</link><description>Ciência que se compreende</description><language>pt-MZ</language><lastBuildDate>{last_build}</lastBuildDate>{"".join(items)}</channel></rss>'
     return Response(xml, mimetype="application/rss+xml")
 
 @app.get("/sitemap.xml")
