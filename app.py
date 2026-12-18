@@ -1686,6 +1686,7 @@ def ensure_article_columns():
     for name, definition in additions.items():
         if name not in existing:
             db.session.execute(text(f'ALTER TABLE article ADD COLUMN "{name}" {definition}'))
+    db.session.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_article_slug_en ON article (slug_en)"))
     db.session.commit()
 
 
