@@ -5,8 +5,8 @@ from pathlib import Path
 from functools import wraps
 from flask import Blueprint, abort, redirect, render_template, request, session, current_app, send_file
 import click
-from models import db, Article, Journal, utcnow
-from admin import enforce_admin_authentication, protect_admin_responses, validate_csrf
+from models import db, Article, ArticleSlugAlias, Journal, utcnow
+from admin import enforce_admin_authentication, protect_admin_responses, validate_csrf, slugify
 from governance import current_member, active_member, mandates
 from translation_models import ContentTranslation as Translation, TranslationVersion as Version
 from translation_models import TranslationEvent as Event, TranslationJob as Job, InterfaceTranslation, InterfaceBatch
@@ -114,12 +114,54 @@ def batch():
     return redirect('/admin/internacionalizacao/')
 
 
+def suggested_english_slug(title, article_id=None):
+    """Return a readable, available English slug suggestion without reserving it."""
+    base = slugify(title) or 'translated-article'
+    candidate = base
+    suffix = 2
+    while True:
+        duplicate = Article.query.filter(Article.slug_en == candidate)
+        if article_id is not None:
+            duplicate = duplicate.filter(Article.id != article_id)
+        alias = ArticleSlugAlias.query.filter_by(language='en', slug=candidate).first()
+        if not duplicate.first() and not alias:
+            return candidate
+        ending = f'-{suffix}'
+        candidate = base[:260-len(ending)] + ending
+        suffix += 1
+
+
+def assign_english_slug(article, requested_slug, translated_title):
+    """Validate and persist the reviewed English slug, retaining old URLs as aliases."""
+    candidate = slugify(requested_slug) if requested_slug and requested_slug.strip() else suggested_english_slug(translated_title, article.id)
+    if not candidate:
+        raise GenerationError('Defina um título inglês válido para gerar o endereço do artigo.')
+    duplicate = Article.query.filter(Article.slug_en == candidate, Article.id != article.id).first()
+    alias = ArticleSlugAlias.query.filter_by(language='en', slug=candidate).first()
+    if duplicate or (alias and alias.article_id != article.id):
+        raise GenerationError('Este endereço inglês já está a ser utilizado. Escolha outro slug.')
+    previous = article.slug_en
+    if previous and previous != candidate:
+        old_alias = ArticleSlugAlias.query.filter_by(language='en', slug=previous).first()
+        if old_alias and old_alias.article_id != article.id:
+            raise GenerationError('O endereço inglês anterior está associado a outro artigo.')
+        if not old_alias:
+            db.session.add(ArticleSlugAlias(article_id=article.id, language='en', slug=previous))
+    article.slug_en = candidate
+    return candidate
+
+
 @translations_bp.get('/<int:ident>')
 @access
 def detail(ident):
     item=db.get_or_404(Translation,ident)
-    return render_template('admin/translation_detail.html',item=item,row=service.version(item),
-        state=service.state(item),states=service.STATES,
+    row = service.version(item)
+    source_article = db.session.get(Article, item.source_id) if item.kind == 'article' else None
+    translated_title = (row.content.get('title') if row else '') or ''
+    slug_suggestion = (source_article.slug_en if source_article and source_article.slug_en else
+        suggested_english_slug(translated_title, source_article.id if source_article else None)) if source_article else ''
+    return render_template('admin/translation_detail.html',item=item,row=row, source_article=source_article,
+        english_slug_suggestion=slug_suggestion, state=service.state(item),states=service.STATES,
         versions=Version.query.filter_by(translation_id=ident).order_by(Version.number.desc()).all(),
         events=Event.query.filter_by(translation_id=ident).order_by(Event.id.desc()).all())
 
@@ -151,6 +193,11 @@ def action(ident):
                 raise GenerationError('Resolva os problemas da revisão preliminar e confirme que o original está actualizado.')
             if request.form.get('reviewed')!='yes':
                 raise GenerationError('Confirme a revisão editorial da tradução.')
+            if item.kind == 'article':
+                article = db.session.get(Article, item.source_id)
+                if not article:
+                    raise GenerationError('O artigo original já não existe.')
+                assign_english_slug(article, request.form.get('slug_en', ''), row.content.get('title', ''))
             item.state='approved';item.approved_version=item.version;item.reviewer_id=session.get('admin_id');item.reviewed_at=utcnow()
             item.reviewer_name=session.get('admin_username','Administrador principal')
             service.event(item,'approved')
@@ -162,6 +209,8 @@ def action(ident):
                 obj=db.session.get(Article if item.kind=='article' else Journal,item.source_id)
                 if not obj or (obj.status!='published' if item.kind=='article' else not obj.published):
                     raise GenerationError('Publique primeiro o original. A tradução pode ser preparada e aprovada durante o processo editorial.')
+                if item.kind == 'article':
+                    assign_english_slug(obj, request.form.get('slug_en', ''), row.content.get('title', ''))
             item.state='published';item.published_version=item.version;service.event(item,'published')
             if item.kind=='interface':
                 for key,text in row.content.items():

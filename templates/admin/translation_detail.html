@@ -1,6 +1,7 @@
 {% extends 'admin/base.html' %}
 {% block title %}Rever tradução #{{ item.id }}{% endblock %}
 {% block extra_head %}
+<script src="{{ url_for('static',filename='js/translation-english-slug.js',v='20261218-v1') }}" defer></script>
 <link rel="stylesheet" href="{{ url_for('static',filename='css/dissemination.css') }}">
 <link rel="stylesheet" href="{{ url_for('static',filename='css/translation-dashboard.css',v='20261027-layout-v2') }}">
 <link rel="stylesheet" href="{{ url_for('static',filename='css/translation-detail.css',v='20261027-v1') }}">
@@ -57,12 +58,18 @@
   </form>
   {% if translation_can('approve') and item.state=='review' %}
   <section class="dc-panel translation-decision"><h2>Aprovação editorial</h2>
-    <form method="post" action="{{ url_for('translation_admin.action',ident=item.id) }}" class="dc-form">{{ fields('approve') }}<label class="dc-check"><input type="checkbox" name="reviewed" value="yes" required><span>Revi a fidelidade científica, a linguagem e a integridade da tradução inglesa.</span></label><button {% if not row.report.ready or state=='outdated' %}disabled{% endif %}>Aprovar tradução</button></form>
+    <form method="post" action="{{ url_for('translation_admin.action',ident=item.id) }}" class="dc-form">{{ fields('approve') }}{% if item.kind=='article' %}<label class="translation-slug-field" for="translationEnglishSlug">Endereço da versão inglesa
+      <div class="slug-field"><span>/en/articles/</span><input id="translationEnglishSlug" name="slug_en" value="{{ english_slug_suggestion }}" maxlength="260" required autocapitalize="none" autocomplete="off" spellcheck="false"></div>
+      <small class="field-help">Gerado a partir do título inglês. Pode editar antes de aprovar ou publicar. O sistema verifica duplicados e preserva o endereço anterior com redireccionamento 301.</small>
+    </label>{% endif %}<label class="dc-check"><input type="checkbox" name="reviewed" value="yes" required><span>Revi a fidelidade científica, a linguagem e a integridade da tradução inglesa.</span></label><button {% if not row.report.ready or state=='outdated' %}disabled{% endif %}>Aprovar tradução</button></form>
   </section>
   {% endif %}
   {% if translation_can('publish') and item.state=='approved' %}
   <section class="dc-panel translation-decision"><h2>Publicação</h2>
-    <form method="post" action="{{ url_for('translation_admin.action',ident=item.id) }}">{{ fields('publish') }}<button class="dc-primary">Publicar versão inglesa aprovada</button></form>
+    <form method="post" action="{{ url_for('translation_admin.action',ident=item.id) }}">{{ fields('publish') }}{% if item.kind=='article' %}<label class="translation-slug-field" for="translationEnglishSlug">Endereço da versão inglesa
+      <div class="slug-field"><span>/en/articles/</span><input id="translationEnglishSlug" name="slug_en" value="{{ english_slug_suggestion }}" maxlength="260" required autocapitalize="none" autocomplete="off" spellcheck="false"></div>
+      <small class="field-help">Gerado a partir do título inglês. Pode editar antes de aprovar ou publicar. O sistema verifica duplicados e preserva o endereço anterior com redireccionamento 301.</small>
+    </label>{% endif %}<button class="dc-primary">Publicar versão inglesa aprovada</button></form>
   </section>
   {% endif %}
   {% endif %}

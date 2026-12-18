@@ -237,9 +237,9 @@ class InternationalizationTests(unittest.TestCase):
         self.assertEqual(self.post(item,'publish').status_code,409)
         self.assertEqual(self.post(item,'approve',reviewed='yes').status_code,302)
         self.assertEqual(self.post(item,'publish').status_code,302)
-        page=self.client.get('/en/artigo/'+self.article.slug)
+        page=self.client.get('/en/articles/'+self.article.slug_en)
         self.assertEqual(page.status_code,200);self.assertIn('Plants and sunlight',page.text)
-        self.assertIn('lang="en"',page.text);self.assertIn('/en/artigo/'+self.article.slug,page.text)
+        self.assertIn('lang="en"',page.text);self.assertIn('/en/articles/'+self.article.slug_en,page.text)
         from bs4 import BeautifulSoup
         preferred = BeautifulSoup(page.text, 'html.parser').select_one('.article-author-line [google-add-preferred-source-btn]')
         self.assertIsNotNone(preferred)
@@ -530,7 +530,7 @@ class InternationalizationTests(unittest.TestCase):
         self.article.status='published';db.session.commit()
         self.assertEqual(item.state,'approved')
         self.assertEqual(self.post(item,'publish').status_code,302)
-        self.assertEqual(self.client.get('/en/artigo/'+self.article.slug).status_code,200)
+        self.assertEqual(self.client.get('/en/articles/'+self.article.slug_en).status_code,200)
 
 
     def test_manual_english_choice_persists_across_unprefixed_public_links(self):
