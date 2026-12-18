@@ -5,6 +5,7 @@ import test_platform
 from app import app
 from models import db, Article, ArticleSlugAlias, Author, Category
 from translation_admin import assign_english_slug, suggested_english_slug
+from dissemination_ai import GenerationError
 
 
 class TranslationEnglishSlugTests(unittest.TestCase):
@@ -72,7 +73,7 @@ class TranslationEnglishSlugTests(unittest.TestCase):
             article = db.session.get(Article, self.article_id)
             article.slug_en = "existing-english-slug"
             db.session.commit()
-            with self.assertRaises(Exception):
+            with self.assertRaises(GenerationError):
                 assign_english_slug(article, "existing-english-slug", "A different title")
             db.session.rollback()
 
