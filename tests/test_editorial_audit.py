@@ -30,6 +30,10 @@ class EditorialAuditTests(unittest.TestCase):
     def login(self, account):
         account.password_hash = generate_password_hash('isolated-audit-password', method='pbkdf2:sha256:1000')
         db.session.commit()
+        # The inherited permission-matrix fixture starts authenticated; clear it
+        # so this test exercises the real username/password and 2FA flow.
+        with self.client.session_transaction() as state:
+            state.clear()
         self.client.get('/admin/login')
         with self.client.session_transaction() as state:
             token = state['csrf_token']
