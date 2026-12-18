@@ -289,6 +289,16 @@ class Article(db.Model):
         )
 
 
+class ArticleSlugAlias(db.Model):
+    __tablename__ = "article_slug_alias"
+    __table_args__ = (db.UniqueConstraint("language", "slug", name="uq_article_slug_alias_language_slug"),)
+    id = db.Column(db.Integer, primary_key=True)
+    article_id = db.Column(db.Integer, db.ForeignKey("article.id", ondelete="CASCADE"), nullable=False, index=True)
+    language = db.Column(db.String(2), nullable=False)
+    slug = db.Column(db.String(260), nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+
 class Comment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     article_id = db.Column(db.Integer, db.ForeignKey("article.id", ondelete="CASCADE"), nullable=False, index=True)
