@@ -48,7 +48,7 @@
     {% for journal in journals %}
     <a class="recent-publication" href="{{ url_for('journal_detail', slug=journal.slug) }}" aria-label="{{ journal.title }}{% if journal.current_issue %} · {{ journal.current_issue }}{% endif %}"{% if journal.publication_date %} aria-describedby="recent-publication-date-{{ loop.index }}"{% endif %}>
       {% if journal.cover_image %}
-      <img src="{{ journal.cover_image|image_variant(640) }}" alt="{{ journal.cover_alt or ('Capa de ' ~ journal.title) }}" width="420" height="534" loading="lazy" decoding="async">
+      <img src="{{ journal.cover_image|image_variant(640) }}" alt="{{ (journal.cover_alt_en if language == 'en' else journal.cover_alt) or '' }}" width="420" height="534" loading="lazy" decoding="async">
       {% else %}
       <div class="recent-publication-placeholder"><span>{{ journal.abbreviation }}</span><strong>{{ journal.title }}</strong></div>
       {% endif %}
