@@ -101,6 +101,16 @@ def alternate_links(endpoint, **values):
     if not interface_ready():
         return ''
     from app import SITE_URL
+    if endpoint == 'english_article' and values.get('slug'):
+        obj = Article.public_query().filter_by(slug_en=values['slug']).first()
+        if obj and content_page_ready('article', obj):
+            urls = [
+                ('pt-MZ', SITE_URL + url_for('article', slug=obj.slug, _language=None)),
+                ('en', SITE_URL + url_for('english_article', slug=obj.slug_en)),
+                ('x-default', SITE_URL + url_for('article', slug=obj.slug, _language=None)),
+            ]
+            return ''.join('<xhtml:link rel="alternate" hreflang="' + code + '" href="' + escape(address, quote=True) + '"/>'
+                           for code, address in urls)
     if endpoint == 'article' and values.get('slug'):
         obj = Article.public_query().filter_by(slug=values['slug']).first()
         if obj and obj.slug_en and content_page_ready('article', obj):
@@ -327,7 +337,7 @@ def choose(locale):
         abort(400)
     try:
         endpoint,args=current_app.url_map.bind_to_environ(request.environ).match(parts.path,method='GET')
-        target=equivalent(endpoint,args,locale) if endpoint in current_app.extensions['localized_endpoints'] else ('/en/' if locale=='en' else '/')
+        target=equivalent(endpoint,args,locale) if endpoint in current_app.extensions['localized_endpoints'] or endpoint == 'english_article' else ('/en/' if locale=='en' else '/')
         if endpoint == 'news.detail':
             from urllib.parse import parse_qsl
             params = [(key, value) for key, value in parse_qsl(parts.query) if key in {'tema', 'page'}]
