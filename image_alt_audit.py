@@ -7,7 +7,9 @@ import csv
 import json
 import re
 import sys
+from pathlib import Path
 import click
+from flask import current_app
 
 from models import Article, Journal
 from translation_models import ContentTranslation, TranslationVersion
@@ -91,6 +93,32 @@ def audit():
         ).filter(ContentTranslation.published_version.isnot(None)).first()
         if translation:
             inspect_image(record, "en", "cover", journal.cover_alt_en, journal.cover_image, cover=True)
+
+    # Inspect reusable components and institutional/category templates as source.
+    # Jinja expressions are reported, not interpreted as evidence of visual content.
+    template_root = Path(current_app.root_path) / "templates"
+    for template_path in sorted(template_root.rglob("*.html")):
+        relative = str(template_path.relative_to(current_app.root_path))
+        source_text = template_path.read_text(encoding="utf-8")
+        for number, match in enumerate(HTML_IMAGE.finditer(source_text), 1):
+            tag = match.group(1)
+            alt_match = HTML_ALT.search(tag)
+            src_match = re.search(r"\\bsrc\\s*=\\s*(['\\\"])(.*?)\\1", tag, re.I | re.S)
+            image_url = src_match.group(2) if src_match else ""
+            if not alt_match:
+                issues.append(dict(record=f"template:{relative}", language="template",
+                                   location=f"img:{number}", issue="missing-alt",
+                                   alt="", image=image_url))
+                continue
+            alt = alt_match.group(2).strip()
+            if not alt:
+                issues.append(dict(record=f"template:{relative}", language="template",
+                                   location=f"img:{number}", issue="empty-alt-review",
+                                   alt="", image=image_url))
+            elif re.search(r"(?:Imagem de apoio|Imagem de capa|Capa de )", alt, re.I):
+                issues.append(dict(record=f"template:{relative}", language="template",
+                                   location=f"img:{number}", issue="generic-alt-template",
+                                   alt=alt, image=image_url))
 
     grouped = {}
     for record, language, location, alt, image_url in candidates:
