@@ -844,7 +844,7 @@ def comment_csrf_token():
 @app.get("/artigo/<slug>")
 def article(slug):
     selected = Article.public_query().filter_by(slug=slug).first()
-    if getattr(g, "language", "pt") == "en" and selected and selected.slug_en:
+    if getattr(g, "language", "pt") == "en" and selected and selected.slug_en and not getattr(g, "resolving_english_article", False):
         query = ("?" + request.query_string.decode()) if request.query_string else ""
         return redirect(url_for("english_article", slug=selected.slug_en) + query, code=301)
     if not selected:
@@ -895,6 +895,7 @@ def english_article(slug):
     if not published_translation("article", selected.id)[1]:
         return render_template("404.html"), 404
     # Reuse the established article renderer and its editorial safeguards.
+    g.resolving_english_article = True
     return article(selected.slug)
 
 
