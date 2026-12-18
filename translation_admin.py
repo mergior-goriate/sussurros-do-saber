@@ -5,7 +5,7 @@ from pathlib import Path
 from functools import wraps
 from flask import Blueprint, abort, redirect, render_template, request, session, current_app, send_file
 import click
-from models import db, Article, Journal, utcnow
+from models import db, Article, ArticleSlugAlias, Journal, utcnow
 from admin import enforce_admin_authentication, protect_admin_responses, validate_csrf, slugify
 from governance import current_member, active_member, mandates
 from translation_models import ContentTranslation as Translation, TranslationVersion as Version
