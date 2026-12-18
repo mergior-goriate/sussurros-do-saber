@@ -23,7 +23,7 @@ class BilingualSEOTests(unittest.TestCase):
                 category = Category(name='Biologia', slug='biologia')
                 db.session.add(category)
             for number in range(26):
-                db.session.add(Article(title=f'SEO fixture {number}', slug=f'seo-fixture-{number}',
+                db.session.add(Article(title=f'SEO fixture {number}', slug=f'seo-fixture-{number}', slug_en=f'seo-fixture-en-{number}',
                     summary='Resumo de ensaio.', body='Texto de ensaio.', status='published',
                     author_rel=author, category_rel=category))
             db.session.commit()
@@ -139,7 +139,7 @@ class BilingualSEOTests(unittest.TestCase):
                 for entry in ElementTree.fromstring(response.data).findall('s:url', ns)
             }
             original = SITE_URL + '/artigo/seo-fixture-0'
-            translated = SITE_URL + '/en/artigo/seo-fixture-0'
+            translated = SITE_URL + '/en/articles/seo-fixture-en-0'
             self.assertEqual(entries[original]['en'], translated)
             self.assertEqual(entries[translated]['pt-MZ'], original)
             self.assertEqual(entries[SITE_URL + '/artigo/seo-fixture-1'], {})
