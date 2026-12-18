@@ -103,7 +103,7 @@ def audit():
         for number, match in enumerate(HTML_IMAGE.finditer(source_text), 1):
             tag = match.group(1)
             alt_match = HTML_ALT.search(tag)
-            src_match = re.search(r"\\bsrc\\s*=\\s*(['\\\"])(.*?)\\1", tag, re.I | re.S)
+            src_match = re.search(r"\bsrc\s*=\s*(['\"])(.*?)\1", tag, re.I | re.S)
             image_url = src_match.group(2) if src_match else ""
             if not alt_match:
                 issues.append(dict(record=f"template:{relative}", language="template",
