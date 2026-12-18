@@ -219,8 +219,16 @@ class PlatformTests(unittest.TestCase):
         self.assertIn("must-revalidate", sitemap.headers.get("Cache-Control", ""))
 
         robots = self.client.get("/robots.txt")
-        self.assertIn(b"Sitemap: https://www.sussurrosdosaber.com/sitemap.xml", robots.data)
+        self.assertEqual(robots.status_code, 200)
+        self.assertTrue(robots.mimetype.startswith("text/plain"))
+        self.assertIn(b"User-agent: *", robots.data)
+        self.assertIn(b"Allow: /", robots.data)
         self.assertIn(b"Disallow: /admin", robots.data)
+        self.assertIn(b"Disallow: /api/", robots.data)
+        self.assertIn(b"Sitemap: https://www.sussurrosdosaber.com/sitemap.xml", robots.data)
+        self.assertIn(b"Sitemap: https://www.sussurrosdosaber.com/video-sitemap.xml", robots.data)
+        self.assertNotIn(b"Content-Signal:", robots.data)
+        self.assertNotIn(b"Content-Signal", robots.data)
 
     def test_indexing_directives_distinguish_public_and_private_pages(self):
         homepage = self.client.get("/")
