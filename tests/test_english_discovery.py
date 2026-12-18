@@ -26,6 +26,7 @@ class EnglishDiscoveryTests(unittest.TestCase):
             category = Category(name='Biologia', slug='biologia')
             db.session.add(category)
         self.article.category_rel = category
+        self.article.slug_en = 'english-' + self.article.slug
         db.session.commit()
         public_cards = Article.public_card_query
         selected_id = self.article.id
@@ -42,14 +43,14 @@ class EnglishDiscoveryTests(unittest.TestCase):
         return row
 
     def english_article(self):
-        return self.client.get('/en/artigo/' + self.article.slug)
+        return self.client.get('/en/articles/' + self.article.slug_en)
 
     def assert_english_discoverable(self):
         response = self.english_article()
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('noindex', response.headers.get('X-Robots-Tag', ''))
         soup = BeautifulSoup(response.text, 'html.parser')
-        expected = SITE_URL + '/en/artigo/' + self.article.slug
+        expected = SITE_URL + '/en/articles/' + self.article.slug_en
         self.assertEqual(soup.find('link', hreflang='en')['href'], expected)
         self.assertIn('<loc>' + expected + '</loc>', self.client.get('/sitemap.xml').text)
         original = BeautifulSoup(self.client.get('/artigo/' + self.article.slug).text, 'html.parser')
