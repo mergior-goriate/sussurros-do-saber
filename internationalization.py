@@ -152,7 +152,13 @@ def sitemap_extras(static_paths, localized_content):
             en=url_for(endpoint,_language='en',**args)
             entries.append('<url><loc>'+escape(SITE_URL+en)+'</loc>'+alternate_links(endpoint,**args)+'</url>')
     for (endpoint, slug), links in localized_content.items():
-        url = escape(SITE_URL + url_for(endpoint, slug=slug, _language='en'))
+        if endpoint == 'article':
+            obj = Article.public_query().filter_by(slug=slug).first()
+            if not obj or not obj.slug_en:
+                continue
+            url = escape(SITE_URL + url_for('english_article', slug=obj.slug_en))
+        else:
+            url = escape(SITE_URL + url_for(endpoint, slug=slug, _language='en'))
         entries.append(f'<url><loc>{url}</loc>{links}</url>')
     return ''.join(entries)
 
