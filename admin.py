@@ -1257,7 +1257,7 @@ def journal_form(journal_id=None):
             return render_journal_form(journal)
         invalid_length = any(len(request.form.get(name, "").strip()) > maximum for name, maximum in {
             "article_title": 300, "article_title_en": 300, "corresponding_author": 2000, "slug": 200, "abbreviation": 30, "frequency": 80, "current_issue": 120,
-            "doi": 180, "cover_image": 600, "cover_alt": 300,
+            "doi": 180, "cover_image": 600, "cover_alt": 300, "cover_alt_en": 300,
         }.items())
 
         if not 3 <= len(title) <= 180:
@@ -1319,6 +1319,7 @@ def journal_form(journal_id=None):
             journal.copyright_policy = request.form.get("copyright_policy", "").strip()
             journal.cover_image = cover_url
             journal.cover_alt = request.form.get("cover_alt", "").strip()
+            journal.cover_alt_en = request.form.get("cover_alt_en", "").strip()
             requested_published = request.form.get("save_mode") != "draft" and request.form.get("published") == "on"
             if requested_published != bool(journal.published):
                 journal_access(journal.id,publishing=True)
