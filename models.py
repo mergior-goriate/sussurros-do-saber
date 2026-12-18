@@ -159,6 +159,9 @@ class Article(db.Model):
     keywords = db.Column(db.String(500), default="")
     doi = db.Column(db.String(180), default="")
     image = db.Column(db.String(600), default="")
+    image_alt = db.Column(db.String(300), default="", nullable=False)
+    image_alt_en = db.Column(db.String(300), default="", nullable=False)
+    slug_en = db.Column(db.String(260), unique=True, nullable=True, index=True)
     cover_video = db.Column(db.String(1000), default="")
     cover_mode = db.Column(db.String(24), default="auto", server_default="auto", nullable=False)
     background = db.Column(db.String(20), default="default", server_default="default", nullable=False)
@@ -276,7 +279,7 @@ class Article(db.Model):
         """Consulta leve para listas: evita carregar corpo e referências extensos."""
         return cls.public_query().options(
             load_only(
-                cls.id, cls.title, cls.slug, cls.summary, cls.image, cls.cover_video, cls.status,
+                cls.id, cls.title, cls.slug, cls.slug_en, cls.summary, cls.image, cls.image_alt, cls.image_alt_en, cls.cover_video, cls.status,
                 cls.read_minutes, cls.featured, cls.published_at, cls.scheduled_at,
                 cls.created_at, cls.updated_at, cls.author_id, cls.category_id,
             ),
