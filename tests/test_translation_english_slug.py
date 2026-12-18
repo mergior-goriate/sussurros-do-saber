@@ -78,7 +78,7 @@ class TranslationEnglishSlugTests(unittest.TestCase):
                 slug_en="existing-english-slug",
                 summary="Resumo de teste suficientemente longo.",
                 body="Conteúdo científico de teste suficientemente longo para publicação.",
-                status="published", author_id=self.author.id, category_id=self.category.id,
+                status="published", author_id=self.author_id, category_id=self.category_id,
             )
             db.session.add(other)
             db.session.commit()
