@@ -12,12 +12,12 @@ import click
 from models import Article, Journal
 from translation_models import ContentTranslation, TranslationVersion
 
-MARKDOWN_IMAGE = re.compile(r"!\[([^\]]*)\]\((https?://[^\s)]+|/[^\s)]+)(?:\s+[^)]*)?\)")
+MARKDOWN_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^\s)]+)(?:\s+[^)]*)?\)")
 HTML_IMAGE = re.compile(r"<img\b([^>]*)>", re.I | re.S)
 HTML_ALT = re.compile(r"\balt\s*=\s*(['\"])(.*?)\1", re.I | re.S)
 GENERIC = re.compile(
-    r"^(?:imagem|fotografia|foto|image|photo|picture|imagem de apoio|"
-    r"imagem científica|capa do artigo)(?:\s+(?:de|do|da|for|of).*)?$",
+    r"^(?:imagem(?: de (?:apoio|capa))?|fotografia|foto|image|photo|picture|"
+    r"imagem científica|capa do artigo)(?:\s*[:\-].*|\s+(?:de|do|da|for|of).*)?$",
     re.I,
 )
 
