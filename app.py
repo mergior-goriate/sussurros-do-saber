@@ -1851,6 +1851,9 @@ if app.config["BOOTSTRAP_ON_STARTUP"]:
 
 install_indexnow(app, SITE_URL)
 
+from image_alt_audit import register as register_image_alt_audit
+register_image_alt_audit(app)
+
 if __name__ == "__main__":
     app.run(
         debug=(not IS_PRODUCTION and os.getenv("FLASK_DEBUG", "").lower() == "true"),
