@@ -127,6 +127,8 @@
     <label>Ou endereço externo da imagem de capa / reserva<input id="imageUrl" name="image" type="url" value="{{ request.form.get('image', article.image or '')|safe_image_url }}" placeholder="https://..."></label>
     <label>Texto alternativo da capa (português)<input name="image_alt" maxlength="300" value="{{ request.form.get('image_alt', article.image_alt or '') }}" placeholder="Descreva o que está efectivamente visível na imagem"></label>
     <label>Image alt text (English)<input name="image_alt_en" maxlength="300" value="{{ request.form.get('image_alt_en', article.image_alt_en or '') }}" placeholder="Describe the visible content of the image"></label>
+    {% if article.image and not article.image_alt %}<p class="field-help" role="status">A capa ainda não tem texto alternativo em português. Descreva o conteúdo visual ou deixe vazio apenas se for decorativa.</p>{% endif %}
+    {% if article.slug_en and not article.image_alt_en %}<p class="field-help" role="status">A versão inglesa ainda não tem ALT próprio para a capa.</p>{% endif %}
     <div id="coverPreview" class="editor-cover-preview article-video-cover" data-fallback="{{ url_for('static',filename='img/image-fallback.svg') }}" data-cloud="{{ cover_cloud_name() }}"><img id="imagePreview" class="image-preview cover-poster" src="{{ request.form.get('image', article.image or '')|safe_image_url }}" alt="Pré-visualização da imagem" {% if not article.image %}hidden{% endif %}></div>
     </section>
   </section>
