@@ -38,7 +38,7 @@ A auditoria é estática: não descarrega nem interpreta pixels das imagens. A c
 
 ### Migração
 
-As revisões Alembic `20261218_28` e `20261218_29` sucedem a `20261209_27`. A primeira acrescenta os campos de slug e ALT e o índice único de slug inglês; a segunda cria a tabela de aliases históricos. O mecanismo de compatibilidade `ensure_article_columns()` e `ensure_journal_columns()` também reconhece os novos campos.
+As revisões Alembic `20261218_28` e `20261218_29` sucedem a cabeça anterior `20261210_28` (a primeira nova revisão liga-se a essa cadeia). A primeira acrescenta os campos de slug e ALT e o índice único de slug inglês; a segunda cria a tabela de aliases históricos. O mecanismo de compatibilidade `ensure_article_columns()` e `ensure_journal_columns()` também reconhece os novos campos.
 
 Os downgrades removem os campos e a tabela de aliases introduzidos; os valores de slug/ALT e os redireccionamentos históricos preenchidos depois das migrações serão perdidos. Exportar esses dados antes de um downgrade. As migrações não alteram os IDs dos artigos nem os slugs portugueses existentes.
 
