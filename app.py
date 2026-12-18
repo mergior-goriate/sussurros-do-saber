@@ -1381,7 +1381,19 @@ def sitemap():
 
 @app.get("/robots.txt")
 def robots():
-    return Response(f"User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: {SITE_URL}/sitemap.xml\nSitemap: {SITE_URL}/video-sitemap.xml\n", mimetype="text/plain")
+    # Keep this file limited to crawler directives understood by standard
+    # robots.txt parsers. In particular, do not append non-standard
+    # Content-Signal directives: Google Search Console reports them as ignored.
+    response = Response(
+        f"User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n"
+        f"Sitemap: {SITE_URL}/sitemap.xml\n"
+        f"Sitemap: {SITE_URL}/video-sitemap.xml\n",
+        mimetype="text/plain",
+    )
+    # Short cache lifetime prevents stale robots.txt copies persisting after
+    # crawler-policy changes or deployment.
+    response.headers["Cache-Control"] = "public, max-age=300, s-maxage=300, must-revalidate"
+    return response
 
 
 @app.get("/healthz")
