@@ -31,7 +31,7 @@ Base: `main`
 
 ### Auditoria
 
-Foi adicionado o comando de leitura `flask audit-image-alt`, com saída JSON por omissão ou CSV através de `--format csv`. O relatório identifica ALT de capa em falta, ALT vazio que exige revisão, descrições genéricas, descrições excessivamente longas e duplicações. Inclui imagens Markdown/HTML no corpo dos artigos e capas de artigos e revistas, incluindo as versões inglesas publicadas.
+Foi adicionado o comando de leitura `flask audit-image-alt`, com saída JSON por omissão ou CSV através de `--format csv`. O relatório identifica ALT de capa em falta, ALT vazio que exige revisão, descrições genéricas, descrições excessivamente longas e duplicações. Inclui imagens Markdown/HTML no corpo dos artigos, capas de artigos e revistas (incluindo versões inglesas publicadas) e etiquetas `<img>` nos templates institucionais, de categorias e componentes reutilizáveis.
 
 A auditoria é estática: não descarrega nem interpreta pixels das imagens. A correspondência entre a descrição e o conteúdo visual exige revisão humana e não é inferida automaticamente.
 
