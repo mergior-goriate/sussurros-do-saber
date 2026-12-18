@@ -109,6 +109,13 @@ class ArticleLocaleURLTests(unittest.TestCase):
         self.assertIn('hreflang="en" href="' + SITE_URL + "/en/articles/" + self.en_slug, response.text)
         self.assertIn('hreflang="x-default" href="' + SITE_URL + "/artigo/" + self.pt_slug, response.text)
 
+    def test_rss_contains_published_english_item_with_canonical_url(self):
+        response = self.client.get("/feed.xml")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Genetic bases of animal behaviour", response.text)
+        self.assertIn(SITE_URL + "/en/articles/" + self.en_slug, response.text)
+        self.assertIn("<dc:language>en</dc:language>", response.text)
+
     def test_duplicate_english_slug_is_rejected_by_database(self):
         from sqlalchemy.exc import IntegrityError
         with app.app_context():
