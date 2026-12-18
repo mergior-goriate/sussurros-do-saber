@@ -139,14 +139,30 @@ def sitemap_content_alternates(articles, journals):
         ContentTranslation.kind.in_(('article', 'journal')),
     )
     published_ids = set(db.session.execute(translations))
-    return {
-        (endpoint, obj.slug): alternate_links(endpoint, slug=obj.slug)
-        for kind, endpoint, objects in (
-            ('article', 'article', articles), ('journal', 'journal_detail', journals),
-        )
-        for obj in objects
-        if (kind, obj.id) in published_ids and content_labels_ready(kind, obj)
-    }
+    from html import escape
+    from app import SITE_URL
+    result = {}
+    for kind, endpoint, objects in (
+        ('article', 'article', articles), ('journal', 'journal_detail', journals),
+    ):
+        for obj in objects:
+            if (kind, obj.id) not in published_ids or not content_labels_ready(kind, obj):
+                continue
+            if kind == 'article' and obj.slug_en:
+                urls = [
+                    ('pt-MZ', SITE_URL + url_for('article', slug=obj.slug, _language=None)),
+                    ('en', SITE_URL + url_for('english_article', slug=obj.slug_en)),
+                    ('x-default', SITE_URL + url_for('article', slug=obj.slug, _language=None)),
+                ]
+                links = ''.join(
+                    '<xhtml:link rel="alternate" hreflang="' + code + '" href="' +
+                    escape(address, quote=True) + '"/>'
+                    for code, address in urls
+                )
+            else:
+                links = alternate_links(endpoint, slug=obj.slug)
+            result[(endpoint, obj.slug)] = links
+    return result
 
 
 def sitemap_extras(static_paths, localized_content):
