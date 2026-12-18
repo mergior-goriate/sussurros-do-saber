@@ -839,7 +839,7 @@ def article_form(article_id=None):
             if status in {"approved", "published", "scheduled"} and len(body.strip()) < 50:
                 flash("Artigos aprovados, publicados ou programados precisam de conteúdo completo.", "error")
                 return render_template("admin/article_form.html", article=article, authors=article_form_authors(article), categories=Category.query.order_by(Category.name).all())
-            limits = {"body": 400000, "references": 100000, "keywords": 500, "doi": 180, "slug": 260, "image": 600}
+            limits = {"body": 400000, "references": 100000, "keywords": 500, "doi": 180, "slug": 260, "slug_en": 260, "image": 600, "image_alt": 300, "image_alt_en": 300}
             if any(len(request.form.get(name, "")) > maximum for name, maximum in limits.items()):
                 flash("Um dos campos excede o limite permitido. Reduza o conteúdo e tente novamente.", "error")
                 return render_template("admin/article_form.html", article=article, authors=article_form_authors(article), categories=Category.query.order_by(Category.name).all())
@@ -894,6 +894,19 @@ def article_form(article_id=None):
                 suffix = f"-{number}"
                 candidate, number = base_slug[:260-len(suffix)] + suffix, number + 1
             article.slug = candidate
+            requested_slug_en = request.form.get("slug_en", "").strip()
+            if requested_slug_en:
+                slug_en = slugify(requested_slug_en)
+                if not slug_en or len(slug_en) > 260:
+                    flash("O endereço inglês deve conter apenas palavras e hífenes válidos.", "error")
+                    return render_template("admin/article_form.html", article=article, authors=article_form_authors(article), categories=Category.query.order_by(Category.name).all())
+                duplicate_en = Article.query.filter(Article.slug_en == slug_en, Article.id != article.id).first()
+                if duplicate_en:
+                    flash("Já existe um artigo com esse endereço em inglês.", "error")
+                    return render_template("admin/article_form.html", article=article, authors=article_form_authors(article), categories=Category.query.order_by(Category.name).all())
+                article.slug_en = slug_en
+            article.image_alt = request.form.get("image_alt", "").strip()
+            article.image_alt_en = request.form.get("image_alt_en", "").strip()
             article.background = Article.normalize_background(request.form.get("background"))
             article.summary = summary
             article.body = body
