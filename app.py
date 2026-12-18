@@ -845,6 +845,24 @@ def comment_csrf_token():
 def article(slug):
     selected = Article.public_query().filter_by(slug=slug).first()
     if not selected:
+        from models import ArticleSlugAlias
+        requested_language = getattr(g, "language", "pt")
+        alias = ArticleSlugAlias.query.filter_by(language=requested_language, slug=slug).first()
+        if not alias and requested_language == "en":
+            alias = ArticleSlugAlias.query.filter_by(language="pt", slug=slug).first()
+        if alias:
+            aliased_article = Article.public_query().filter_by(id=alias.article_id).first()
+            if aliased_article:
+                if getattr(g, "language", "pt") == "en":
+                    from translation_service import published as published_translation
+                    if aliased_article.slug_en and published_translation("article", aliased_article.id)[1]:
+                        return redirect(url_for("english_article", slug=aliased_article.slug_en) + (("?" + request.query_string.decode()) if request.query_string else ""), code=301)
+                    return render_template("404.html"), 404
+                return redirect(url_for("article", slug=aliased_article.slug) + (("?" + request.query_string.decode()) if request.query_string else ""), code=301)
+    if getattr(g, "language", "pt") == "en" and selected and selected.slug_en and not getattr(g, "resolving_english_article", False):
+        query = ("?" + request.query_string.decode()) if request.query_string else ""
+        return redirect(url_for("english_article", slug=selected.slug_en) + query, code=301)
+    if not selected:
         legacy_match = re.fullmatch(r"artigo-(\d+)", slug)
         legacy = Article.public_query().filter_by(id=int(legacy_match.group(1))).first() if legacy_match else None
         if legacy:
@@ -881,6 +899,27 @@ def article(slug):
         comment_csrf_token=comment_csrf_token(),
         article_video=science_video_for_article,
     )
+
+
+@app.get("/en/articles/<slug>")
+def english_article(slug):
+    selected = Article.public_query().filter_by(slug_en=slug).first()
+    if not selected:
+        from models import ArticleSlugAlias
+        alias = ArticleSlugAlias.query.filter_by(language="en", slug=slug).first()
+        if alias:
+            aliased_article = Article.public_query().filter_by(id=alias.article_id).first()
+            if aliased_article and aliased_article.slug_en:
+                from translation_service import published as published_translation
+                if published_translation("article", aliased_article.id)[1]:
+                    return redirect(url_for("english_article", slug=aliased_article.slug_en) + (("?" + request.query_string.decode()) if request.query_string else ""), code=301)
+        return render_template("404.html"), 404
+    from translation_service import published as published_translation
+    if not published_translation("article", selected.id)[1]:
+        return render_template("404.html"), 404
+    # Reuse the established article renderer and its editorial safeguards.
+    g.resolving_english_article = True
+    return article(selected.slug)
 
 
 @app.post("/artigo/<slug>/comentarios")
@@ -1253,9 +1292,28 @@ def api_articles():
 @app.get("/feed.xml")
 def feed():
     articles = Article.public_card_query().order_by(Article.published_at.desc()).all()
-    items = "".join(f"<item><title>{escape(a.title)}</title><link>{SITE_URL}{url_for('article', slug=a.slug)}</link><guid isPermaLink=\"true\">{SITE_URL}{url_for('article', slug=a.slug)}</guid><pubDate>{format_datetime((a.published_at or a.created_at).replace(tzinfo=timezone.utc))}</pubDate><description>{escape(a.summary)}</description></item>" for a in articles)
+    items = []
+    from translation_service import published as published_translation, stale as translation_stale
+    for article_item in articles:
+        published_date = format_datetime((article_item.published_at or article_item.created_at).replace(tzinfo=timezone.utc))
+        pt_url = SITE_URL + url_for("article", slug=article_item.slug, _language=None)
+        items.append(
+            f"<item><title>{escape(article_item.title)}</title><link>{escape(pt_url)}</link>"
+            f"<guid isPermaLink=\"true\">{escape(pt_url)}</guid><pubDate>{published_date}</pubDate>"
+            f"<dc:language>pt-MZ</dc:language><description>{escape(article_item.summary)}</description></item>"
+        )
+        if article_item.slug_en:
+            translation, translated_version = published_translation("article", article_item.id)
+            if translated_version and not translation_stale(translation, translated_version):
+                translated = translated_version.content or {}
+                en_url = SITE_URL + url_for("english_article", slug=article_item.slug_en)
+                items.append(
+                    f"<item><title>{escape(translated.get('title', ''))}</title><link>{escape(en_url)}</link>"
+                    f"<guid isPermaLink=\"true\">{escape(en_url)}</guid><pubDate>{published_date}</pubDate>"
+                    f"<dc:language>en</dc:language><description>{escape(translated.get('summary', ''))}</description></item>"
+                )
     last_build = format_datetime(datetime.now(timezone.utc))
-    xml = f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Sussurros do Saber</title><link>{SITE_URL}/</link><description>Ciência que se compreende</description><language>pt-MZ</language><lastBuildDate>{last_build}</lastBuildDate>{items}</channel></rss>'
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Sussurros do Saber</title><link>{SITE_URL}/</link><description>Ciência que se compreende</description><language>pt-MZ</language><lastBuildDate>{last_build}</lastBuildDate>{"".join(items)}</channel></rss>'
     return Response(xml, mimetype="application/rss+xml")
 
 @app.get("/sitemap.xml")
@@ -1630,6 +1688,7 @@ def ensure_journal_columns():
         "contact_info": "TEXT DEFAULT ''",
         "cover_image": "VARCHAR(600) DEFAULT ''",
         "cover_alt": "VARCHAR(300) DEFAULT ''",
+        "cover_alt_en": "VARCHAR(300) DEFAULT '' NOT NULL",
         "published": "BOOLEAN DEFAULT TRUE NOT NULL",
         "created_at": "TIMESTAMP",
         "updated_at": "TIMESTAMP",
@@ -1666,10 +1725,11 @@ def ensure_editorial_policy_columns():
 
 def ensure_article_columns():
     existing = {column["name"] for column in inspect(db.engine).get_columns("article")}
-    additions = {"cover_mode": "VARCHAR(24) DEFAULT 'auto' NOT NULL", "background": "VARCHAR(20) DEFAULT 'default' NOT NULL", "cover_video": "VARCHAR(1000) DEFAULT ''", "references": "TEXT DEFAULT '' NOT NULL", "keywords": "VARCHAR(500) DEFAULT ''", "doi": "VARCHAR(180) DEFAULT ''"}
+    additions = {"cover_mode": "VARCHAR(24) DEFAULT 'auto' NOT NULL", "background": "VARCHAR(20) DEFAULT 'default' NOT NULL", "cover_video": "VARCHAR(1000) DEFAULT ''", "references": "TEXT DEFAULT '' NOT NULL", "keywords": "VARCHAR(500) DEFAULT ''", "doi": "VARCHAR(180) DEFAULT ''", "slug_en": "VARCHAR(260)", "image_alt": "VARCHAR(300) DEFAULT '' NOT NULL", "image_alt_en": "VARCHAR(300) DEFAULT '' NOT NULL"}
     for name, definition in additions.items():
         if name not in existing:
             db.session.execute(text(f'ALTER TABLE article ADD COLUMN "{name}" {definition}'))
+    db.session.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_article_slug_en ON article (slug_en)"))
     db.session.commit()
 
 
@@ -1833,6 +1893,9 @@ if app.config["BOOTSTRAP_ON_STARTUP"]:
         seed_database()
 
 install_indexnow(app, SITE_URL)
+
+from image_alt_audit import register as register_image_alt_audit
+register_image_alt_audit(app)
 
 if __name__ == "__main__":
     app.run(

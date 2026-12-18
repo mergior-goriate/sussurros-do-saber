@@ -128,6 +128,7 @@ class Journal(db.Model):
     contact_info = db.Column(db.Text, default="")
     cover_image = db.Column(db.String(600), default="")
     cover_alt = db.Column(db.String(300), default="")
+    cover_alt_en = db.Column(db.String(300), default="", nullable=False)
     published = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow, nullable=False)
@@ -159,6 +160,9 @@ class Article(db.Model):
     keywords = db.Column(db.String(500), default="")
     doi = db.Column(db.String(180), default="")
     image = db.Column(db.String(600), default="")
+    image_alt = db.Column(db.String(300), default="", nullable=False)
+    image_alt_en = db.Column(db.String(300), default="", nullable=False)
+    slug_en = db.Column(db.String(260), unique=True, nullable=True, index=True)
     cover_video = db.Column(db.String(1000), default="")
     cover_mode = db.Column(db.String(24), default="auto", server_default="auto", nullable=False)
     background = db.Column(db.String(20), default="default", server_default="default", nullable=False)
@@ -276,13 +280,23 @@ class Article(db.Model):
         """Consulta leve para listas: evita carregar corpo e referências extensos."""
         return cls.public_query().options(
             load_only(
-                cls.id, cls.title, cls.slug, cls.summary, cls.image, cls.cover_video, cls.status,
+                cls.id, cls.title, cls.slug, cls.slug_en, cls.summary, cls.image, cls.image_alt, cls.image_alt_en, cls.cover_video, cls.status,
                 cls.read_minutes, cls.featured, cls.published_at, cls.scheduled_at,
                 cls.created_at, cls.updated_at, cls.author_id, cls.category_id,
             ),
             joinedload(cls.author_rel).load_only(Author.id, Author.name, Author.slug, Author.photo),
             joinedload(cls.category_rel).load_only(Category.id, Category.name, Category.slug),
         )
+
+
+class ArticleSlugAlias(db.Model):
+    __tablename__ = "article_slug_alias"
+    __table_args__ = (db.UniqueConstraint("language", "slug", name="uq_article_slug_alias_language_slug"),)
+    id = db.Column(db.Integer, primary_key=True)
+    article_id = db.Column(db.Integer, db.ForeignKey("article.id", ondelete="CASCADE"), nullable=False, index=True)
+    language = db.Column(db.String(2), nullable=False)
+    slug = db.Column(db.String(260), nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
 
 class Comment(db.Model):

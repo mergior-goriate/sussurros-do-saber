@@ -61,8 +61,8 @@
       <div class="author-article-grid">
         {% for article in articles %}
         <article class="author-article-card">
-          <a href="{{ url_for('article', slug=article.slug) }}">
-            {% if article.cover_poster %}<img src="{{ article.cover_poster|safe_image_url }}" alt="{{ article.image_alt or ('Imagem de capa: ' ~ article.title) }}" loading="lazy" decoding="async">{% endif %}
+          <a href="{{ url_for('english_article', slug=article.slug_en) if language == 'en' and article.slug_en else url_for('article', slug=article.slug) }}">
+            {% if article.cover_poster %}<img src="{{ article.cover_poster|safe_image_url }}" alt="{{ (article.image_alt_en if language == 'en' else article.image_alt) or '' }}" loading="lazy" decoding="async">{% endif %}
             <div><span class="eyebrow">{{ article.category }}</span><h3>{{ article.title }}</h3><p>{{ article.summary }}</p><span class="modern-link">Ler artigo →</span></div>
           </a>
         </article>

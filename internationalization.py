@@ -101,6 +101,26 @@ def alternate_links(endpoint, **values):
     if not interface_ready():
         return ''
     from app import SITE_URL
+    if endpoint == 'english_article' and values.get('slug'):
+        obj = Article.public_query().filter_by(slug_en=values['slug']).first()
+        if obj and content_page_ready('article', obj):
+            urls = [
+                ('pt-MZ', SITE_URL + url_for('article', slug=obj.slug, _language=None)),
+                ('en', SITE_URL + url_for('english_article', slug=obj.slug_en)),
+                ('x-default', SITE_URL + url_for('article', slug=obj.slug, _language=None)),
+            ]
+            return ''.join('<xhtml:link rel="alternate" hreflang="' + code + '" href="' + escape(address, quote=True) + '"/>'
+                           for code, address in urls)
+    if endpoint == 'article' and values.get('slug'):
+        obj = Article.public_query().filter_by(slug=values['slug']).first()
+        if obj and obj.slug_en and content_page_ready('article', obj):
+            urls = [
+                ('pt-MZ', SITE_URL + url_for('article', slug=obj.slug, _language=None)),
+                ('en', SITE_URL + url_for('english_article', slug=obj.slug_en)),
+                ('x-default', SITE_URL + url_for('article', slug=obj.slug, _language=None)),
+            ]
+            return ''.join('<xhtml:link rel="alternate" hreflang="' + code + '" href="' + escape(address, quote=True) + '"/>'
+                           for code, address in urls)
     return ''.join('<xhtml:link rel="alternate" hreflang="'+code+'" href="'+escape(SITE_URL+url_for(endpoint,_language=locale,**values),quote=True)+'"/>'
         for code,locale in [('pt-MZ',None),('en','en'),('x-default',None)])
 
@@ -119,14 +139,30 @@ def sitemap_content_alternates(articles, journals):
         ContentTranslation.kind.in_(('article', 'journal')),
     )
     published_ids = set(db.session.execute(translations))
-    return {
-        (endpoint, obj.slug): alternate_links(endpoint, slug=obj.slug)
-        for kind, endpoint, objects in (
-            ('article', 'article', articles), ('journal', 'journal_detail', journals),
-        )
-        for obj in objects
-        if (kind, obj.id) in published_ids and content_labels_ready(kind, obj)
-    }
+    from html import escape
+    from app import SITE_URL
+    result = {}
+    for kind, endpoint, objects in (
+        ('article', 'article', articles), ('journal', 'journal_detail', journals),
+    ):
+        for obj in objects:
+            if (kind, obj.id) not in published_ids or not content_labels_ready(kind, obj):
+                continue
+            if kind == 'article' and obj.slug_en:
+                urls = [
+                    ('pt-MZ', SITE_URL + url_for('article', slug=obj.slug, _language=None)),
+                    ('en', SITE_URL + url_for('english_article', slug=obj.slug_en)),
+                    ('x-default', SITE_URL + url_for('article', slug=obj.slug, _language=None)),
+                ]
+                links = ''.join(
+                    '<xhtml:link rel="alternate" hreflang="' + code + '" href="' +
+                    escape(address, quote=True) + '"/>'
+                    for code, address in urls
+                )
+            else:
+                links = alternate_links(endpoint, slug=obj.slug)
+            result[(endpoint, obj.slug)] = links
+    return result
 
 
 def sitemap_extras(static_paths, localized_content):
@@ -142,7 +178,13 @@ def sitemap_extras(static_paths, localized_content):
             en=url_for(endpoint,_language='en',**args)
             entries.append('<url><loc>'+escape(SITE_URL+en)+'</loc>'+alternate_links(endpoint,**args)+'</url>')
     for (endpoint, slug), links in localized_content.items():
-        url = escape(SITE_URL + url_for(endpoint, slug=slug, _language='en'))
+        if endpoint == 'article':
+            obj = Article.public_query().filter_by(slug=slug).first()
+            if not obj or not obj.slug_en:
+                continue
+            url = escape(SITE_URL + url_for('english_article', slug=obj.slug_en))
+        else:
+            url = escape(SITE_URL + url_for(endpoint, slug=slug, _language='en'))
         entries.append(f'<url><loc>{url}</loc>{links}</url>')
     return ''.join(entries)
 
@@ -242,10 +284,21 @@ def equivalent(endpoint,args,target):
     if endpoint == 'news.detail':
         slug = news_translation_routes(values['slug'], args.get('_language')).get(target)
         return url_for(endpoint, slug=slug, _language='en' if target == 'en' else None) if slug else None
-    if target=='en' and endpoint=='article' and values.get('slug'):
-        obj=Article.public_query().filter_by(slug=values['slug']).first()
-        if not obj or not published('article',obj.id)[1]:
-            return url_for('articles',_language='en',original=values['slug'])
+    if endpoint == 'article' and values.get('slug'):
+        obj = Article.public_query().filter_by(slug=values['slug']).first()
+        if obj:
+            if target == 'en':
+                if not published('article', obj.id)[1]:
+                    return url_for('articles', _language='en', original=values['slug'])
+                return url_for('english_article', slug=obj.slug_en) if obj.slug_en else url_for(endpoint, slug=obj.slug, _language='en')
+            return url_for(endpoint, slug=obj.slug, _language=None)
+        translated = Article.public_query().filter_by(slug_en=values['slug']).first()
+        if translated:
+            return url_for('english_article', slug=translated.slug_en) if target == 'en' else url_for('article', slug=translated.slug, _language=None)
+    if endpoint == 'english_article' and values.get('slug'):
+        obj = Article.public_query().filter_by(slug_en=values['slug']).first()
+        if obj:
+            return url_for('english_article', slug=obj.slug_en) if target == 'en' else url_for('article', slug=obj.slug, _language=None)
     return url_for(endpoint,_language='en' if target=='en' else None,**values)
 
 
@@ -300,7 +353,7 @@ def choose(locale):
         abort(400)
     try:
         endpoint,args=current_app.url_map.bind_to_environ(request.environ).match(parts.path,method='GET')
-        target=equivalent(endpoint,args,locale) if endpoint in current_app.extensions['localized_endpoints'] else ('/en/' if locale=='en' else '/')
+        target=equivalent(endpoint,args,locale) if endpoint in current_app.extensions['localized_endpoints'] or endpoint == 'english_article' else ('/en/' if locale=='en' else '/')
         if endpoint == 'news.detail':
             from urllib.parse import parse_qsl
             params = [(key, value) for key, value in parse_qsl(parts.query) if key in {'tema', 'page'}]
@@ -329,7 +382,7 @@ def install(app):
     app.register_blueprint(language_bp)
     app.jinja_env.add_extension(PublicTranslationExtension)
     app.jinja_env.globals.update(ui=ui,localized_path=localized_path,site_language=language)
-    excluded={'favicon','static','feed','sitemap','robots','healthcheck','journal_download_pdf','journal_preview_pdf','article_legacy','videos.video_sitemap'}
+    excluded={'favicon','static','feed','sitemap','robots','healthcheck','journal_download_pdf','journal_preview_pdf','article_legacy','english_article','videos.video_sitemap'}
     allowed=set()
     for rule in list(app.url_map.iter_rules()):
         if (rule.endpoint in excluded or rule.rule.startswith(('/admin','/api','/static','/idioma','/divulgacao'))
@@ -465,16 +518,17 @@ def install(app):
         parameters=listing_parameters()
         canonical_path=request.path + ('?' + urlencode(parameters) if parameters else '')
         equivalents={}
-        if endpoint in allowed and interface_ready():
+        if (endpoint in allowed or endpoint == 'english_article') and interface_ready():
             equivalents = {locale: path for locale in ('pt', 'en')
                            if (path := equivalent(endpoint, args, locale))}
             if parameters:
                 equivalents={locale:path+'?'+urlencode(parameters) for locale,path in equivalents.items()}
-            if endpoint in {'article', 'journal_detail'}:
+            if endpoint in {'article', 'journal_detail', 'english_article'}:
                 from models import Journal
-                kind = 'article' if endpoint == 'article' else 'journal'
+                kind = 'article' if endpoint in {'article', 'english_article'} else 'journal'
                 model = Article if kind == 'article' else Journal
-                obj = model.query.filter_by(slug=args.get('slug')).first()
+                lookup = {'slug_en': args.get('slug')} if endpoint == 'english_article' else {'slug': args.get('slug')}
+                obj = model.query.filter_by(**lookup).first()
                 if not content_page_ready(kind, obj):
                     equivalents.pop('en', None)
         original=None

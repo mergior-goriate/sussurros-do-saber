@@ -54,7 +54,8 @@
 <label>Notas (opcional)<textarea class="journal-article-field" name="notes" rows="4" maxlength="20000">{{ request.form.get('notes', journal.notes or '') }}</textarea></label>
 <h2>Capa e acessibilidade</h2><label>Capa via Cloudinary<input name="cover_file" type="file" accept="image/jpeg,image/png,image/webp"></label>
 <label>Ou URL da capa<input name="cover_image" type="url" value="{{ request.form.get('cover_image', journal.cover_image or '') }}" placeholder="https://..."></label>
-<label>Texto alternativo da capa<input name="cover_alt" maxlength="300" value="{{ request.form.get('cover_alt', journal.cover_alt or '') }}"></label>
+<label>Texto alternativo da capa (português)<input name="cover_alt" maxlength="300" value="{{ request.form.get('cover_alt', journal.cover_alt or '') }}"></label>
+<label>Cover alt text (English)<input name="cover_alt_en" maxlength="300" value="{{ request.form.get('cover_alt_en', journal.cover_alt_en or '') }}"></label>
 <img id="journal-cover-preview" class="image-preview" src="{{ journal.cover_image|image_variant(800) if journal.cover_image else '' }}" alt="Pré-visualização da capa" {% if not journal.cover_image %}hidden{% endif %}>
 <h2>Informações editoriais do artigo</h2>
 <p class="journal-editor-help">A capa, edição e data usam os campos da revista. Os textos abaixo aparecem na aba Informações. Preencha apenas dados confirmados; nenhum direito ou licença é atribuído automaticamente. Aceita Markdown e ligações.</p>

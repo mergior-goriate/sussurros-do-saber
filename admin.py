@@ -23,7 +23,7 @@ from crossref_deposit import CrossrefDeposit, IN_PROGRESS, current_deposit, depo
 from extensions import limiter
 from journal_article import ARTICLE_FIELD_LIMITS
 from journal_metadata import EDITORIAL_FIELDS, journal_authors, legacy_author_lines, submitted_author_rows, validate_authors
-from models import AdminUser, Article, Author, Category, Comment, ContactMessage, Journal, Subscriber, EditorialPolicy, db, utcnow
+from models import AdminUser, Article, ArticleSlugAlias, Author, Category, Comment, ContactMessage, Journal, Subscriber, EditorialPolicy, db, utcnow
 from request_values import database_id, MAX_DATABASE_ID
 from storage import VideoUploadError, upload_article_video, ImageUploadError, upload_article_image, upload_author_photo, upload_journal_cover
 
@@ -812,6 +812,8 @@ def article_form(article_id=None):
     from governance_models import ArticleRevision
     previous_content = snapshot(article) if article.id else None
     previous_updated_at = article.updated_at
+    previous_slug = article.slug if article.id else None
+    previous_slug_en = article.slug_en if article.id else None
     if request.method == "POST":
         validate_csrf()
         if article.id and request.form.get('version_token') and request.form['version_token'] != article.updated_at.isoformat():
@@ -839,7 +841,7 @@ def article_form(article_id=None):
             if status in {"approved", "published", "scheduled"} and len(body.strip()) < 50:
                 flash("Artigos aprovados, publicados ou programados precisam de conteúdo completo.", "error")
                 return render_template("admin/article_form.html", article=article, authors=article_form_authors(article), categories=Category.query.order_by(Category.name).all())
-            limits = {"body": 400000, "references": 100000, "keywords": 500, "doi": 180, "slug": 260, "image": 600}
+            limits = {"body": 400000, "references": 100000, "keywords": 500, "doi": 180, "slug": 260, "slug_en": 260, "image": 600, "image_alt": 300, "image_alt_en": 300}
             if any(len(request.form.get(name, "")) > maximum for name, maximum in limits.items()):
                 flash("Um dos campos excede o limite permitido. Reduza o conteúdo e tente novamente.", "error")
                 return render_template("admin/article_form.html", article=article, authors=article_form_authors(article), categories=Category.query.order_by(Category.name).all())
@@ -890,10 +892,31 @@ def article_form(article_id=None):
             article.title = title
             base_slug = slugify(request.form.get("slug") or article.slug or title) or f"artigo-{article.id or int(datetime.now().timestamp())}"
             candidate, number = base_slug, 2
-            while Article.query.filter(Article.slug == candidate, Article.id != article.id).first():
+            while (Article.query.filter(Article.slug == candidate, Article.id != article.id).first()
+                   or ArticleSlugAlias.query.filter_by(language="pt", slug=candidate).first()):
                 suffix = f"-{number}"
                 candidate, number = base_slug[:260-len(suffix)] + suffix, number + 1
             article.slug = candidate
+            if previous_slug and previous_slug != candidate and not ArticleSlugAlias.query.filter_by(language="pt", slug=previous_slug).first():
+                db.session.add(ArticleSlugAlias(article_id=article.id, language="pt", slug=previous_slug))
+            requested_slug_en = request.form.get("slug_en", "").strip()
+            if requested_slug_en:
+                slug_en = slugify(requested_slug_en)
+                if not slug_en or len(slug_en) > 260:
+                    flash("O endereço inglês deve conter apenas palavras e hífenes válidos.", "error")
+                    return render_template("admin/article_form.html", article=article, authors=article_form_authors(article), categories=Category.query.order_by(Category.name).all())
+                duplicate_en = Article.query.filter(Article.slug_en == slug_en, Article.id != article.id).first()
+                alias_en = ArticleSlugAlias.query.filter_by(language="en", slug=slug_en).first()
+                if duplicate_en or alias_en:
+                    flash("Já existe um artigo com esse endereço em inglês.", "error")
+                    return render_template("admin/article_form.html", article=article, authors=article_form_authors(article), categories=Category.query.order_by(Category.name).all())
+                article.slug_en = slug_en
+            else:
+                article.slug_en = None
+            if previous_slug_en and previous_slug_en != article.slug_en and not ArticleSlugAlias.query.filter_by(language="en", slug=previous_slug_en).first():
+                db.session.add(ArticleSlugAlias(article_id=article.id, language="en", slug=previous_slug_en))
+            article.image_alt = request.form.get("image_alt", "").strip()
+            article.image_alt_en = request.form.get("image_alt_en", "").strip()
             article.background = Article.normalize_background(request.form.get("background"))
             article.summary = summary
             article.body = body
@@ -1242,7 +1265,7 @@ def journal_form(journal_id=None):
             return render_journal_form(journal)
         invalid_length = any(len(request.form.get(name, "").strip()) > maximum for name, maximum in {
             "article_title": 300, "article_title_en": 300, "corresponding_author": 2000, "slug": 200, "abbreviation": 30, "frequency": 80, "current_issue": 120,
-            "doi": 180, "cover_image": 600, "cover_alt": 300,
+            "doi": 180, "cover_image": 600, "cover_alt": 300, "cover_alt_en": 300,
         }.items())
 
         if not 3 <= len(title) <= 180:
@@ -1304,6 +1327,7 @@ def journal_form(journal_id=None):
             journal.copyright_policy = request.form.get("copyright_policy", "").strip()
             journal.cover_image = cover_url
             journal.cover_alt = request.form.get("cover_alt", "").strip()
+            journal.cover_alt_en = request.form.get("cover_alt_en", "").strip()
             requested_published = request.form.get("save_mode") != "draft" and request.form.get("published") == "on"
             if requested_published != bool(journal.published):
                 journal_access(journal.id,publishing=True)
